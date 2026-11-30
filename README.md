@@ -62,25 +62,23 @@ Para garantir a qualidade das entregas no desenvolvimento solo, o projeto segue 
 
 ---
 
-#### 📋 Backlog de Atividades
-| ID | Atividade | Prioridade | Fase | Situação |
-| :--- | :--- | :--- | :--- | :--- |
-| **1** | Definir público-alvo e rodar pesquisa de validação | ALTA | 01 | CONCLUÍDO |
-| **2** | Levantar requisitos funcionais e não funcionais | ALTA | 01 | CONCLUÍDO |
-| **3** | Estruturar definições de qualidade (DoR e DoD) | ALTA | 01 | CONCLUÍDO |
-| **4** | Criar repositório no GitHub | ALTA | 01 | CONCLUÍDO |
-| **5** | Modelar Diagramas de Caso de Uso | ALTA | 02 | CONCLUÍDO |
-| **6** | Modelar Diagrama de Classes Geral | ALTA | 02 | CONCLUÍDO |
-| **7** | Desenhar a Modelagem de Dados e DER (Modelo Entidade-Relacionamento em 3FN) | ALTA | 02 | CONCLUÍDO |
-| **8** | Desenvolver Prototipagem de Telas e Guia de Estilos no Figma (UI/UX) | ALTA | 03 | CONCLUÍDO |
-| **9** | Realizar testes de usabilidade do protótipo | ALTA | 03 | EM ANDAMENTO |
-| **10** | Configurar o banco no Supabase | ALTA | 04 | A FAZER |
-| **11** | Configurar ambientes e iniciar desenvolvimento do Backend em C# / .NET | ALTA | 04 | A FAZER |
-| **12** | Desenvolver e executar Testes Unitários no Backend em C# / .NET (xUnit/NUnit) | ALTA | 04 | A FAZER |
-| **13** | Desenvolver Front-end Mobile em React Native com Expo (Focado em Android) | ALTA | 04 | A FAZER |
-| **14** | Desenvolver e executar Testes Unitários no Front-end React Native (Jest/RTL) | ALTA | 04 | A FAZER |
-| **15** | Implementar persistência local (SQLite + migrações) e backup cifrado na conta Google do usuário | ALTA | 04 | A FAZER |
-| **16** | Realizar testes de integração, persistência offline e homologação do MVP | MÉDIA | 05 | A FAZER |
+## 📋 Product Backlog
+
+Abaixo está o acompanhamento de evolução do produto, organizado por épicos de entrega de valor e habilitadores técnicos (*Technical Enablers*).
+
+| ID | Épico | Item de Backlog | Critério de Aceite | Prioridade | Status |
+| :--- | :--- | :--- | :--- | :---: | :---: |
+| **PB-01** | Validação & Escopo | Validar público-alvo, requisitos (RF/RNF) e regras de qualidade (DoR/DoD) | Documento de requisitos e DoR/DoD finalizados no GitHub. | 🔴 Alta | ✅ Concluído |
+| **PB-02** | Arquitetura & Dados | Modelar Casos de Uso, Diagrama de Classes e DER (3FN) | Diagramas validados e script DDL pronto para criação do banco. | 🔴 Alta | ✅ Concluído |
+| **PB-03** | Experiência (UI/UX) | Criar protótipo navegável no Figma, Guia de Estilos e validar usabilidade | Fluxos principais testados com usuários e ajustes aplicados no Figma. | 🔴 Alta | ✅ Concluído |
+| **PB-04** | Infra & Cloud | Configurar repositório GitHub e provisionar banco de dados no Supabase | Repositório estruturado e tabelas/autenticação criadas no Supabase. | 🔴 Alta | ✅ Concluído |
+| **PB-05** | Núcleo da API (.NET) | Estruturar projeto Backend em C# / .NET e implementar endpoints core | API rodando, conectada ao Supabase e respondendo aos fluxos do MVP. | 🔴 Alta | 🚧 Em Andamento |
+| **PB-06** | Confiabilidade API | Implementar testes unitários no Backend (`xUnit`/`NUnit`) | Regras de negócio e serviços críticos cobertos e passando no build. | 🔴 Alta | 📌 A Fazer |
+| **PB-07** | Persistência Offline | Implementar banco local `SQLite` no app com sistema de migrações | App cria/atualiza tabelas locais e salva dados sem depender de rede. | 🔴 Alta | 📌 A Fazer |
+| **PB-08** | Interface Mobile | Desenvolver telas e fluxos no React Native (Expo) integrados ao SQLite/API | Telas fiéis ao Figma operando com dados locais e sincronizando com API. | 🔴 Alta | 📌 A Fazer |
+| **PB-09** | Confiabilidade Mobile | Implementar testes unitários no Front-end (`Jest`/`RTL`) | Componentes principais e fluxos de estado testados e passando. | 🔴 Alta | 📌 A Fazer |
+| **PB-10** | Segurança & Backup | Implementar backup cifrado e restauração via conta Google do usuário | Usuário consegue exportar arquivo criptografado pro Drive e restaurar. | 🔴 Alta | 📌 A Fazer |
+| **PB-11** | Lançamento MVP | Executar testes de integração (offline/online) e homologação final | App testado em dispositivo Android real sem bugs bloqueantes. | 🟡 Média | 📌 A Fazer |
 
 ---
 
