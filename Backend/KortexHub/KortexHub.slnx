@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="../KortexHub.Application/KortexHub.Application.csproj" />
+  <Project Path="../KortexHub.Domain/KortexHub.Domain.csproj" />
+  <Project Path="../KortexHub.Infrastructure/KortexHub.Infrastructure.csproj" />
+  <Project Path="KortexHub.Api.csproj" />
+</Solution>
