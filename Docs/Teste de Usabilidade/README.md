@@ -1,6 +1,6 @@
 # 📱 Roteiro de Teste de Usabilidade — Kortex Hub
 
-**Status:** Em andamento
+**Status:** Concluído
 
 ---
 
@@ -43,3 +43,22 @@
 *Após concluir a navegação pelos cenários, por favor, responda ao nosso breve questionário de avaliação para nos ajudar a identificar pontos de melhoria na interface.*
 
 **🔗 Link para avaliação:** [[Clique Aqui](https://forms.gle/EXWDZF1M52wL1Ysd8)]
+
+---
+
+## 4. Resultados e Métricas (4 Participantes)
+
+**Foco do Teste:** Avaliação das interações macro e navegação entre telas no protótipo mobile.
+
+### Resumo Quantitativo
+* **Previsibilidade das conexões entre telas:** 100% avaliaram com nota máxima (5/5).
+* **Facilidade de alternar entre módulos (Finanças, Treinos e Tarefas):** 75% nota 5 | 25% nota 4.
+* **Clareza visual (cores, botões e leitura):** 50% nota 5 | 50% nota 4.
+* **Taxa de bloqueio / desorientação:** 0% (nenhum participante se sentiu perdido durante os fluxos).
+* **Módulo considerado mais intuitivo:** Finanças (50%), Treinos (25%) e Atividades (25%).
+
+### Melhorias Mapeadas para o Front-end (Mobile)
+1. **Rótulos nos ícones:** Incluir legendas textuais junto aos ícones de navegação para facilitar a identificação imediata.
+2. **Contraste e Minimalismo:** Refinar a hierarquia visual e o contraste entre fundo, cards e ações principais para evitar sobrecarga visual.
+3. **Tema Escuro (Dark Mode):** Disponibilizar alternância de tema claro/escuro nas configurações do aplicativo.
+4. **Responsividade:** Garantir adaptação fluida a diferentes resoluções de tela no desenvolvimento mobile.
