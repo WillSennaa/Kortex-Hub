@@ -15,4 +15,8 @@
     <ProjectReference Include="..\KortexHub.Domain\KortexHub.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Data\Configurations\" />
+  </ItemGroup>
+
 </Project>
