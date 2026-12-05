@@ -20,16 +20,17 @@ public class CodigoVerificacaoRepository : ICodigoVerificacaoRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<CodigoVerificacao?> ObterValidoAsync(Guid usuarioId, string tipo, CancellationToken cancellationToken = default)
+    public async Task<CodigoVerificacao?> ObterValidoAsync(Guid usuarioId, string finalidade, CancellationToken cancellationToken = default)
     {
         var agoraUtc = DateTime.UtcNow;
 
         return await _context.CodigosVerificacao
             .Where(c => c.UsuarioId == usuarioId
-                     && c.Tipo == tipo
-                     && c.DataUso == null
-                     && c.DataExpiracao > agoraUtc)
-            .OrderByDescending(c => c.DataCriacao)
+                     && c.Finalidade == finalidade
+                     && c.UsadoEm == null
+                     && c.ExpiraEm > agoraUtc
+                     && c.Tentativas < 5)
+            .OrderByDescending(c => c.CriadoEm)
             .FirstOrDefaultAsync(cancellationToken);
     }
 

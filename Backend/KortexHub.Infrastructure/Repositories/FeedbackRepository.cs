@@ -24,7 +24,7 @@ public class FeedbackRepository : IFeedbackRepository
     {
         return await _context.Feedbacks
             .Where(f => f.UsuarioId == usuarioId)
-            .OrderByDescending(f => f.DataEnvio)
+            .OrderByDescending(f => f.EnviadoEm)
             .ToListAsync(cancellationToken);
     }
 }

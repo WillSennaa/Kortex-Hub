@@ -17,8 +17,8 @@ public class NotificacaoSistemaRepository : INotificacaoSistemaRepository
     public async Task<IReadOnlyList<NotificacaoSistema>> ListarAtivasAsync(DateTime dataReferenciaUtc, CancellationToken cancellationToken = default)
     {
         return await _context.NotificacoesSistema
-            .Where(n => n.DataExpiracao == null || n.DataExpiracao > dataReferenciaUtc)
-            .OrderByDescending(n => n.DataCriacao)
+            .Where(n => n.ExpiraEm == null || n.ExpiraEm > dataReferenciaUtc)
+            .OrderByDescending(n => n.CriadoEm)
             .ToListAsync(cancellationToken);
     }
 

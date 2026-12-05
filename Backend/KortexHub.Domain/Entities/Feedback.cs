@@ -7,9 +7,7 @@ public class Feedback
     public Guid? AdminId { get; set; }
     public string Tipo { get; set; } = string.Empty;
     public string Mensagem { get; set; } = string.Empty;
-    public DateTime DataEnvio { get; set; }
-    public bool Respondido { get; set; }
-
-    public Usuario? Usuario { get; set; }
-    public Usuario? Admin { get; set; }
+    public string? Resposta { get; set; }
+    public DateTime EnviadoEm { get; set; }
+    public DateTime? RespondidoEm { get; set; }
 }
