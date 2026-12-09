@@ -9,4 +9,5 @@ public interface IUsuarioRepository
     Task<bool> ExisteEmailAsync(string email, CancellationToken cancellationToken = default);
     Task AdicionarAsync(Usuario usuario, CancellationToken cancellationToken = default);
     Task AtualizarAsync(Usuario usuario, CancellationToken cancellationToken = default);
+    Task RemoverAsync(Usuario usuario, CancellationToken cancellationToken = default);
 }

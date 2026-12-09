@@ -19,9 +19,9 @@ public class EmailSender : IEmailSender
         CancellationToken cancellationToken = default)
     {
         _logger.LogInformation(
-            "[DEV EMAIL] Tipo: {TipoCodigo} | Para: {Destinatario} | Código: {Codigo}",
-            tipoCodigo,
+            "[DEV EMAIL] Destino: {Email} | Tipo: {Tipo} | Código: {Codigo}",
             destinatarioEmail,
+            tipoCodigo,
             codigoPuro);
 
         return Task.CompletedTask;

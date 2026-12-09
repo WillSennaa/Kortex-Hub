@@ -7,6 +7,9 @@ namespace KortexHub.Application.UseCases.Auth;
 
 public class LoginUseCase
 {
+    private const short MaxFalhasLogin = 5;
+    private static readonly TimeSpan DuracaoBloqueio = TimeSpan.FromMinutes(15);
+
     private readonly IUsuarioRepository _usuarioRepository;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IPasswordHasher _passwordHasher;
@@ -28,6 +31,7 @@ public class LoginUseCase
         LoginRequest request,
         CancellationToken cancellationToken = default)
     {
+        var agoraUtc = DateTime.UtcNow;
         var usuario = await _usuarioRepository.ObterPorEmailAsync(request.Email, cancellationToken);
 
         if (usuario is null || usuario.Status != "ATIVO")
@@ -35,9 +39,40 @@ public class LoginUseCase
             throw new UnauthorizedAccessException("Credenciais inválidas ou conta inativa.");
         }
 
+        if (usuario.BloqueadoAte.HasValue && usuario.BloqueadoAte.Value > agoraUtc)
+        {
+            throw new UnauthorizedAccessException("Login temporariamente bloqueado por excesso de tentativas. Tente novamente mais tarde.");
+        }
+
         if (!_passwordHasher.Verificar(request.Senha, usuario.SenhaHash))
         {
+            if (usuario.BloqueadoAte.HasValue && usuario.BloqueadoAte.Value <= agoraUtc)
+            {
+                usuario.FalhasLogin = 0;
+                usuario.BloqueadoAte = null;
+            }
+
+            usuario.FalhasLogin = usuario.FalhasLogin < short.MaxValue
+                ? (short)(usuario.FalhasLogin + 1)
+                : short.MaxValue;
+
+            if (usuario.FalhasLogin >= MaxFalhasLogin)
+            {
+                usuario.BloqueadoAte = agoraUtc.Add(DuracaoBloqueio);
+            }
+
+            usuario.AtualizadoEm = agoraUtc;
+            await _usuarioRepository.AtualizarAsync(usuario, cancellationToken);
+
             throw new UnauthorizedAccessException("Credenciais inválidas ou conta inativa.");
+        }
+
+        if (usuario.FalhasLogin > 0 || usuario.BloqueadoAte.HasValue)
+        {
+            usuario.FalhasLogin = 0;
+            usuario.BloqueadoAte = null;
+            usuario.AtualizadoEm = agoraUtc;
+            await _usuarioRepository.AtualizarAsync(usuario, cancellationToken);
         }
 
         var (accessToken, accessExp) = _jwtTokenService.GerarAccessToken(usuario);
@@ -49,7 +84,7 @@ public class LoginUseCase
             UsuarioId = usuario.Id,
             TokenHash = refreshTokenHash,
             Dispositivo = request.Dispositivo,
-            CriadoEm = DateTime.UtcNow,
+            CriadoEm = agoraUtc,
             ExpiraEm = refreshExp,
             RevogadoEm = null,
             SubstituidoPor = null

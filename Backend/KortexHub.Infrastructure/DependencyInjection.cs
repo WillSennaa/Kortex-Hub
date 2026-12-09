@@ -48,6 +48,8 @@ public static class DependencyInjection
         services.AddScoped<SolicitarCodigoVerificacaoUseCase>();
         services.AddScoped<AlterarSenhaUseCase>();
         services.AddScoped<AlterarEmailUseCase>();
+        services.AddScoped<RecuperarSenhaUseCase>();
+        services.AddScoped<ExcluirContaUseCase>();
 
         // UseCases - Backup
         services.AddScoped<ObterBackupMetadadosUseCase>();

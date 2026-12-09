@@ -13,15 +13,21 @@ public class ContaController : ControllerBase
     private readonly SolicitarCodigoVerificacaoUseCase _solicitarCodigoUseCase;
     private readonly AlterarSenhaUseCase _alterarSenhaUseCase;
     private readonly AlterarEmailUseCase _alterarEmailUseCase;
+    private readonly RecuperarSenhaUseCase _recuperarSenhaUseCase;
+    private readonly ExcluirContaUseCase _excluirContaUseCase;
 
     public ContaController(
         SolicitarCodigoVerificacaoUseCase solicitarCodigoUseCase,
         AlterarSenhaUseCase alterarSenhaUseCase,
-        AlterarEmailUseCase alterarEmailUseCase)
+        AlterarEmailUseCase alterarEmailUseCase,
+        RecuperarSenhaUseCase recuperarSenhaUseCase,
+        ExcluirContaUseCase excluirContaUseCase)
     {
         _solicitarCodigoUseCase = solicitarCodigoUseCase;
         _alterarSenhaUseCase = alterarSenhaUseCase;
         _alterarEmailUseCase = alterarEmailUseCase;
+        _recuperarSenhaUseCase = recuperarSenhaUseCase;
+        _excluirContaUseCase = excluirContaUseCase;
     }
 
     [HttpPost("solicitar-codigo")]
@@ -83,6 +89,47 @@ public class ContaController : ControllerBase
         catch (InvalidOperationException ex)
         {
             return Conflict(new { mensagem = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { mensagem = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return BadRequest(new { mensagem = ex.Message });
+        }
+    }
+
+    [HttpPost("recuperar-senha")]
+    public async Task<IActionResult> RecuperarSenha(
+        [FromBody] RecuperarSenhaRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _recuperarSenhaUseCase.ExecutarAsync(request, cancellationToken);
+            return NoContent();
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return BadRequest(new { mensagem = ex.Message });
+        }
+    }
+
+    [Authorize]
+    [HttpDelete("excluir-conta")]
+    public async Task<IActionResult> ExcluirConta(
+        [FromBody] ExcluirContaRequest request,
+        CancellationToken cancellationToken)
+    {
+        var usuarioId = ObterUsuarioIdAutenticado();
+        if (usuarioId is null) return Unauthorized();
+
+        try
+        {
+            var comando = request with { UsuarioId = usuarioId.Value };
+            await _excluirContaUseCase.ExecutarAsync(comando, cancellationToken);
+            return NoContent();
         }
         catch (KeyNotFoundException ex)
         {

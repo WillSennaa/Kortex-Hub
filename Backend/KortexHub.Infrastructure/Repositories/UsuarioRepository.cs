@@ -47,4 +47,10 @@ public class UsuarioRepository : IUsuarioRepository
         _context.Usuarios.Update(usuario);
         await _context.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task RemoverAsync(Usuario usuario, CancellationToken cancellationToken = default)
+    {
+        _context.Usuarios.Remove(usuario);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
 }
