@@ -1,5 +1,7 @@
-﻿using KortexHub.Application.DTOs.Conta;
+﻿using System.Security.Claims;
+using KortexHub.Application.DTOs.Conta;
 using KortexHub.Application.UseCases.Conta;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KortexHub.Api.Controllers;
@@ -27,18 +29,30 @@ public class ContaController : ControllerBase
         [FromBody] SolicitarCodigoRequest request,
         CancellationToken cancellationToken)
     {
-        await _solicitarCodigoUseCase.ExecutarAsync(request, cancellationToken);
-        return Ok(new { mensagem = "Se o e-mail existir, o código de verificação foi enviado." });
+        try
+        {
+            await _solicitarCodigoUseCase.ExecutarAsync(request, cancellationToken);
+            return Ok(new { mensagem = "Se o e-mail existir, o código de verificação foi enviado." });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { mensagem = ex.Message });
+        }
     }
 
+    [Authorize]
     [HttpPost("alterar-senha")]
     public async Task<IActionResult> AlterarSenha(
         [FromBody] AlterarSenhaRequest request,
         CancellationToken cancellationToken)
     {
+        var usuarioId = ObterUsuarioIdAutenticado();
+        if (usuarioId is null) return Unauthorized();
+
         try
         {
-            await _alterarSenhaUseCase.ExecutarAsync(request, cancellationToken);
+            var comando = request with { UsuarioId = usuarioId.Value };
+            await _alterarSenhaUseCase.ExecutarAsync(comando, cancellationToken);
             return NoContent();
         }
         catch (KeyNotFoundException ex)
@@ -51,14 +65,19 @@ public class ContaController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpPost("alterar-email")]
     public async Task<IActionResult> AlterarEmail(
         [FromBody] AlterarEmailRequest request,
         CancellationToken cancellationToken)
     {
+        var usuarioId = ObterUsuarioIdAutenticado();
+        if (usuarioId is null) return Unauthorized();
+
         try
         {
-            await _alterarEmailUseCase.ExecutarAsync(request, cancellationToken);
+            var comando = request with { UsuarioId = usuarioId.Value };
+            await _alterarEmailUseCase.ExecutarAsync(comando, cancellationToken);
             return NoContent();
         }
         catch (InvalidOperationException ex)
@@ -73,5 +92,13 @@ public class ContaController : ControllerBase
         {
             return BadRequest(new { mensagem = ex.Message });
         }
+    }
+
+    private Guid? ObterUsuarioIdAutenticado()
+    {
+        var valorClaim = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? User.FindFirstValue("sub");
+
+        return Guid.TryParse(valorClaim, out var id) ? id : null;
     }
 }
