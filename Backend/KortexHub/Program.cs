@@ -1,4 +1,5 @@
 using System.Text;
+using KortexHub.Api.Middleware;
 using KortexHub.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -32,6 +33,9 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var jwtSecretKey = builder.Configuration["Jwt:SecretKey"]
@@ -59,6 +63,8 @@ builder.Services
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {

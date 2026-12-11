@@ -30,15 +30,8 @@ public class AuthController : ControllerBase
         [FromBody] RegistrarUsuarioRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var usuario = await _registrarUsuarioUseCase.ExecutarAsync(request, cancellationToken);
-            return CreatedAtAction(nameof(Registrar), new { id = usuario.Id }, usuario);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(new { mensagem = ex.Message });
-        }
+        var usuario = await _registrarUsuarioUseCase.ExecutarAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(Registrar), new { id = usuario.Id }, usuario);
     }
 
     [HttpPost("login")]
@@ -46,15 +39,8 @@ public class AuthController : ControllerBase
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var resposta = await _loginUseCase.ExecutarAsync(request, cancellationToken);
-            return Ok(resposta);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Unauthorized(new { mensagem = ex.Message });
-        }
+        var resposta = await _loginUseCase.ExecutarAsync(request, cancellationToken);
+        return Ok(resposta);
     }
 
     [HttpPost("refresh")]
@@ -62,15 +48,8 @@ public class AuthController : ControllerBase
         [FromBody] RefreshTokenRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var resposta = await _refreshTokenUseCase.ExecutarAsync(request, cancellationToken);
-            return Ok(resposta);
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return Unauthorized(new { mensagem = ex.Message });
-        }
+        var resposta = await _refreshTokenUseCase.ExecutarAsync(request, cancellationToken);
+        return Ok(resposta);
     }
 
     [HttpPost("logout")]

@@ -12,13 +12,19 @@ public class ComunicacaoController : ControllerBase
 {
     private readonly CriarFeedbackUseCase _criarFeedbackUseCase;
     private readonly ListarNotificacoesAtivasUseCase _listarNotificacoesAtivasUseCase;
+    private readonly CriarNotificacaoUseCase _criarNotificacaoUseCase;
+    private readonly ResponderFeedbackUseCase _responderFeedbackUseCase;
 
     public ComunicacaoController(
         CriarFeedbackUseCase criarFeedbackUseCase,
-        ListarNotificacoesAtivasUseCase listarNotificacoesAtivasUseCase)
+        ListarNotificacoesAtivasUseCase listarNotificacoesAtivasUseCase,
+        CriarNotificacaoUseCase criarNotificacaoUseCase,
+        ResponderFeedbackUseCase responderFeedbackUseCase)
     {
         _criarFeedbackUseCase = criarFeedbackUseCase;
         _listarNotificacoesAtivasUseCase = listarNotificacoesAtivasUseCase;
+        _criarNotificacaoUseCase = criarNotificacaoUseCase;
+        _responderFeedbackUseCase = responderFeedbackUseCase;
     }
 
     [Authorize]
@@ -40,6 +46,33 @@ public class ComunicacaoController : ControllerBase
 
         var feedback = await _criarFeedbackUseCase.ExecutarAsync(usuarioId.Value, request, cancellationToken);
         return CreatedAtAction(nameof(CriarFeedback), new { id = feedback.Id }, feedback);
+    }
+
+    [Authorize(Roles = "ADMIN")]
+    [HttpPost("notificacoes")]
+    public async Task<IActionResult> CriarNotificacao(
+        [FromBody] CriarNotificacaoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var adminId = ObterUsuarioIdAutenticado();
+        if (adminId is null) return Unauthorized();
+
+        var notificacao = await _criarNotificacaoUseCase.ExecutarAsync(adminId.Value, request, cancellationToken);
+        return CreatedAtAction(nameof(ListarNotificacoes), new { id = notificacao.Id }, notificacao);
+    }
+
+    [Authorize(Roles = "ADMIN")]
+    [HttpPost("feedbacks/{id:guid}/responder")]
+    public async Task<IActionResult> ResponderFeedback(
+        [FromRoute] Guid id,
+        [FromBody] ResponderFeedbackRequest request,
+        CancellationToken cancellationToken)
+    {
+        var adminId = ObterUsuarioIdAutenticado();
+        if (adminId is null) return Unauthorized();
+
+        await _responderFeedbackUseCase.ExecutarAsync(adminId.Value, id, request, cancellationToken);
+        return NoContent();
     }
 
     private Guid? ObterUsuarioIdAutenticado()

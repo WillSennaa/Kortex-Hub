@@ -35,15 +35,8 @@ public class ContaController : ControllerBase
         [FromBody] SolicitarCodigoRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            await _solicitarCodigoUseCase.ExecutarAsync(request, cancellationToken);
-            return Ok(new { mensagem = "Se o e-mail existir, o código de verificação foi enviado." });
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { mensagem = ex.Message });
-        }
+        await _solicitarCodigoUseCase.ExecutarAsync(request, cancellationToken);
+        return Ok(new { mensagem = "Se o e-mail existir, o código de verificação foi enviado." });
     }
 
     [Authorize]
@@ -55,20 +48,9 @@ public class ContaController : ControllerBase
         var usuarioId = ObterUsuarioIdAutenticado();
         if (usuarioId is null) return Unauthorized();
 
-        try
-        {
-            var comando = request with { UsuarioId = usuarioId.Value };
-            await _alterarSenhaUseCase.ExecutarAsync(comando, cancellationToken);
-            return NoContent();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { mensagem = ex.Message });
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return BadRequest(new { mensagem = ex.Message });
-        }
+        var comando = request with { UsuarioId = usuarioId.Value };
+        await _alterarSenhaUseCase.ExecutarAsync(comando, cancellationToken);
+        return NoContent();
     }
 
     [Authorize]
@@ -80,24 +62,9 @@ public class ContaController : ControllerBase
         var usuarioId = ObterUsuarioIdAutenticado();
         if (usuarioId is null) return Unauthorized();
 
-        try
-        {
-            var comando = request with { UsuarioId = usuarioId.Value };
-            await _alterarEmailUseCase.ExecutarAsync(comando, cancellationToken);
-            return NoContent();
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(new { mensagem = ex.Message });
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { mensagem = ex.Message });
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return BadRequest(new { mensagem = ex.Message });
-        }
+        var comando = request with { UsuarioId = usuarioId.Value };
+        await _alterarEmailUseCase.ExecutarAsync(comando, cancellationToken);
+        return NoContent();
     }
 
     [HttpPost("recuperar-senha")]
@@ -105,15 +72,8 @@ public class ContaController : ControllerBase
         [FromBody] RecuperarSenhaRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            await _recuperarSenhaUseCase.ExecutarAsync(request, cancellationToken);
-            return NoContent();
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return BadRequest(new { mensagem = ex.Message });
-        }
+        await _recuperarSenhaUseCase.ExecutarAsync(request, cancellationToken);
+        return NoContent();
     }
 
     [Authorize]
@@ -125,20 +85,9 @@ public class ContaController : ControllerBase
         var usuarioId = ObterUsuarioIdAutenticado();
         if (usuarioId is null) return Unauthorized();
 
-        try
-        {
-            var comando = request with { UsuarioId = usuarioId.Value };
-            await _excluirContaUseCase.ExecutarAsync(comando, cancellationToken);
-            return NoContent();
-        }
-        catch (KeyNotFoundException ex)
-        {
-            return NotFound(new { mensagem = ex.Message });
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return BadRequest(new { mensagem = ex.Message });
-        }
+        var comando = request with { UsuarioId = usuarioId.Value };
+        await _excluirContaUseCase.ExecutarAsync(comando, cancellationToken);
+        return NoContent();
     }
 
     private Guid? ObterUsuarioIdAutenticado()
