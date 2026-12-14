@@ -29,10 +29,15 @@ public class UsuarioRepositoryFalso : IUsuarioRepository
     public Task<int> ContarAdminsAtivosAsync(CancellationToken cancellationToken = default)
         => Task.FromResult(Usuarios.Count(u => u.EhAdmin && u.EstaAtivo));
 
-    public Task AdicionarAsync(Usuario usuario, CancellationToken cancellationToken = default)
+    public Task<bool> AdicionarSeEmailLivreAsync(Usuario usuario, CancellationToken cancellationToken = default)
     {
+        if (Usuarios.Any(u => u.Email == usuario.Email))
+        {
+            return Task.FromResult(false);
+        }
+
         Usuarios.Add(usuario);
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     public Task AtualizarAsync(Usuario usuario, CancellationToken cancellationToken = default)

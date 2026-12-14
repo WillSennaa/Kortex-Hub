@@ -8,6 +8,9 @@ public interface IFeedbackRepository
     Task<Feedback?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Feedback>> ListarPorUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken = default);
 
+    /// <summary>Quantos feedbacks o usuário enviou a partir de <paramref name="desdeUtc"/> (RN42).</summary>
+    Task<int> ContarEnviadosDesdeAsync(Guid usuarioId, DateTime desdeUtc, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Lista para a área de ADM, do mais antigo ao mais novo (fila de atendimento).
     /// respondidos: null = todos, false = pendentes, true = respondidos.

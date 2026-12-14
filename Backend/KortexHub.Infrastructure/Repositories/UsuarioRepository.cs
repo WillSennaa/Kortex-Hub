@@ -3,11 +3,15 @@ using KortexHub.Domain.Enums;
 using KortexHub.Domain.Interfaces.Repositories;
 using KortexHub.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace KortexHub.Infrastructure.Repositories;
 
 public class UsuarioRepository : IUsuarioRepository
 {
+    /// <summary>Índice único de lower(email) criado no supabase_nuvem.sql (RN01).</summary>
+    private const string IndiceEmailUnico = "ux_usuarios_email";
+
     private readonly KortexDbContext _context;
 
     public UsuarioRepository(KortexDbContext context)
@@ -54,10 +58,25 @@ public class UsuarioRepository : IUsuarioRepository
             .CountAsync(u => u.TipoUsuario == TipoUsuario.Admin && u.Status == StatusUsuario.Ativo, cancellationToken);
     }
 
-    public async Task AdicionarAsync(Usuario usuario, CancellationToken cancellationToken = default)
+    public async Task<bool> AdicionarSeEmailLivreAsync(Usuario usuario, CancellationToken cancellationToken = default)
     {
         await _context.Usuarios.AddAsync(usuario, cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: IndiceEmailUnico
+        })
+        {
+            // Tira o usuário recusado do contexto para ele não ser gravado num SaveChanges futuro.
+            _context.Entry(usuario).State = EntityState.Detached;
+            return false;
+        }
     }
 
     public async Task AtualizarAsync(Usuario usuario, CancellationToken cancellationToken = default)

@@ -11,7 +11,9 @@ public class AuthUseCasesTests
 
     private LoginUseCase Login() => new(_cenario.Usuarios, _cenario.PasswordHasher, _cenario.EmissorSessao, _cenario.Relogio);
 
-    private RefreshTokenUseCase Refresh() => new(_cenario.Usuarios, _cenario.Tokens, _cenario.TokenHasher, _cenario.EmissorSessao, _cenario.Relogio);
+    private RefreshTokenUseCase Refresh() => new(_cenario.Usuarios, _cenario.Tokens, _cenario.TokenHasher, _cenario.EmissorSessao, _cenario.UnitOfWork, _cenario.Relogio);
+
+    private RegistrarUsuarioUseCase Registrar() => new(_cenario.Usuarios, _cenario.PasswordHasher, _cenario.Email, _cenario.Relogio);
 
     [Fact]
     public async Task Login_ComSenhaCerta_EmiteSessaoEGuardaSoOHashDoRefreshToken()
@@ -124,12 +126,27 @@ public class AuthUseCasesTests
     }
 
     [Fact]
-    public async Task Registrar_EmailRepetido_LancaConflito()
+    public async Task Registrar_EmailNovo_CriaContaComumENaoEnviaAviso()
     {
-        _cenario.CriarUsuario("caua@example.com");
-        var registrar = new RegistrarUsuarioUseCase(_cenario.Usuarios, _cenario.PasswordHasher, _cenario.Relogio);
+        await Registrar().ExecutarAsync(new RegistrarUsuarioRequest("Cauã", "Teste", " Novo@Example.com ", Cenario.SenhaPadrao));
 
-        await Assert.ThrowsAsync<ConflitoException>(() =>
-            registrar.ExecutarAsync(new RegistrarUsuarioRequest("Outro", "Nome", " CAUA@example.com ", Cenario.SenhaPadrao)));
+        var criado = Assert.Single(_cenario.Usuarios.Usuarios);
+        Assert.Equal("novo@example.com", criado.Email);
+        Assert.False(criado.EhAdmin);
+        Assert.Empty(_cenario.Email.AvisosCadastroExistente);
+    }
+
+    [Fact]
+    public async Task Registrar_EmailRepetido_NaoRevelaNemAlteraAContaEAvisaODono()
+    {
+        var existente = _cenario.CriarUsuario("caua@example.com");
+        var hashOriginal = existente.SenhaHash;
+
+        // RN35: não lança exceção, então a resposta é igual à de um cadastro novo.
+        await Registrar().ExecutarAsync(new RegistrarUsuarioRequest("Outro", "Nome", " CAUA@example.com ", "OutraSenha456"));
+
+        Assert.Same(existente, Assert.Single(_cenario.Usuarios.Usuarios));
+        Assert.Equal(hashOriginal, existente.SenhaHash);
+        Assert.Equal("caua@example.com", Assert.Single(_cenario.Email.AvisosCadastroExistente));
     }
 }

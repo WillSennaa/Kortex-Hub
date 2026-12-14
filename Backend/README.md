@@ -5,8 +5,8 @@ Web API em C# / ASP.NET Core (.NET 10) com Clean Architecture (ADR-14). Cuida s�
 | Projeto | Papel |
 | :--- | :--- |
 | `KortexHub.Domain` | Entidades com regras (ex.: bloqueio de login, promoção de ADM), enums e exceções do sistema |
-| `KortexHub.Application` | Use cases, DTOs com validação, serviços de aplicação (`EmissorSessao`, `VerificadorCodigo`, `VerificadorAdmin`) |
-| `KortexHub.Infrastructure` | EF Core + Npgsql, repositórios, hash de senha, JWT, custódia da chave de backup, e-mail |
+| `KortexHub.Application` | Use cases, DTOs com validação, serviços de aplicação (`EmissorSessao`, `VerificadorCodigo`, `VerificadorAdmin`) e o registro deles na injeção de dependência (`AddApplication`) |
+| `KortexHub.Infrastructure` | EF Core + Npgsql, repositórios, transações (`UnitOfWork`), hash de senha, JWT, custódia da chave de backup, e-mail |
 | `KortexHub` (Api) | Controllers, limite de requisições, tratamento global de erros |
 | `KortexHub.Tests` | Testes xUnit de domínio, use cases e injeção de dependências |
 
@@ -41,11 +41,11 @@ Em desenvolvimento, o envio de e-mail é simulado e o código aparece no console
 
 ## 🔌 Endpoints
 
-Exemplos prontos em [`KortexHub/KortexHub.http`](KortexHub/KortexHub.http). Erros sempre vêm como `{ "mensagem": "..." }` (validação: `{ "mensagem", "erros": { campo: [...] } }`).
+Exemplos prontos em [`KortexHub/KortexHub.http`](KortexHub/KortexHub.http). Erros sempre vêm como `{ "mensagem": "..." }`, inclusive o 401 (sem token ou token vencido) e o 403 (perfil sem permissão). Na validação: `{ "mensagem", "erros": { campo: [...] } }`.
 
 | Método e rota | Acesso | O que faz |
 | :--- | :--- | :--- |
-| `POST /api/auth/registrar` | público ⏱ | Cadastro (perfil COMUM) |
+| `POST /api/auth/registrar` | público ⏱ | Cadastro (perfil COMUM). Responde sempre `202` com a mesma mensagem, exista ou não o e-mail (RN35); depois o app faz o login |
 | `POST /api/auth/login` | público ⏱ | Login; devolve access token (15 min) e refresh token (30 dias) |
 | `POST /api/auth/refresh` | público | Rotaciona o refresh token; reuso derruba todas as sessões |
 | `POST /api/auth/logout` | público | Revoga o refresh token |
@@ -60,7 +60,7 @@ Exemplos prontos em [`KortexHub/KortexHub.http`](KortexHub/KortexHub.http). Erro
 | `POST /api/backup/chave` | logado | Ativa o backup e devolve a chave AES-256 (sempre a mesma) |
 | `GET /api/backup/chave` | logado | Devolve a chave para restaurar o backup |
 | `GET /api/comunicacao/notificacoes` | logado | Avisos ativos |
-| `POST /api/comunicacao/feedbacks` | logado | Envia feedback (`BUG`, `SUGESTAO`, `OUTRO`) |
+| `POST /api/comunicacao/feedbacks` | logado | Envia feedback (`BUG`, `SUGESTAO`, `OUTRO`); no máximo 5 por hora (RN42) |
 | `GET /api/comunicacao/feedbacks` | logado | Meus feedbacks, com as respostas |
 | `GET /api/admin/feedbacks?status=pendentes` | ADM | Feedbacks (`pendentes`, `respondidos`, `todos`), paginados |
 | `POST /api/admin/feedbacks/{id}/resposta` | ADM | Responde um feedback |

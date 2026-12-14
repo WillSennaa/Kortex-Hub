@@ -10,6 +10,7 @@ public record EmailEnviado(string Destino, string Codigo, TipoCodigoVerificacao 
 public class EmailSenderFalso : IEmailSender
 {
     public List<EmailEnviado> Enviados { get; } = [];
+    public List<string> AvisosCadastroExistente { get; } = [];
 
     public Task EnviarCodigoVerificacaoAsync(
         string destinatarioEmail,
@@ -19,6 +20,33 @@ public class EmailSenderFalso : IEmailSender
     {
         Enviados.Add(new EmailEnviado(destinatarioEmail, codigoPuro, finalidade));
         return Task.CompletedTask;
+    }
+
+    public Task EnviarAvisoCadastroExistenteAsync(string destinatarioEmail, CancellationToken cancellationToken = default)
+    {
+        AvisosCadastroExistente.Add(destinatarioEmail);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Executa a operação direto, sem banco. Só conta quantas transações foram abertas:
+/// o "tudo ou nada" de verdade depende do Postgres e não é testado aqui.
+/// </summary>
+public class UnitOfWorkFalso : IUnitOfWork
+{
+    public int Transacoes { get; private set; }
+
+    public Task ExecutarEmTransacaoAsync(Func<CancellationToken, Task> operacao, CancellationToken cancellationToken = default)
+    {
+        Transacoes++;
+        return operacao(cancellationToken);
+    }
+
+    public Task<T> ExecutarEmTransacaoAsync<T>(Func<CancellationToken, Task<T>> operacao, CancellationToken cancellationToken = default)
+    {
+        Transacoes++;
+        return operacao(cancellationToken);
     }
 }
 
@@ -51,6 +79,9 @@ public class FeedbackRepositoryFalso : IFeedbackRepository
 
     public Task<Feedback?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default)
         => Task.FromResult(Feedbacks.FirstOrDefault(f => f.Id == id));
+
+    public Task<int> ContarEnviadosDesdeAsync(Guid usuarioId, DateTime desdeUtc, CancellationToken cancellationToken = default)
+        => Task.FromResult(Feedbacks.Count(f => f.UsuarioId == usuarioId && f.EnviadoEm >= desdeUtc));
 
     public Task<IReadOnlyList<Feedback>> ListarPorUsuarioAsync(Guid usuarioId, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Feedback>>(Feedbacks.Where(f => f.UsuarioId == usuarioId).ToList());

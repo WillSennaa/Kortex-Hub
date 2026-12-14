@@ -9,6 +9,9 @@ namespace KortexHub.Application.UseCases.Comunicacao;
 
 public class CriarFeedbackUseCase
 {
+    /// <summary>RN42: no máximo 5 feedbacks por hora por conta, para ninguém lotar a caixa dos ADMs.</summary>
+    public const int MaxFeedbacksPorHora = 5;
+
     private readonly IFeedbackRepository _feedbackRepository;
     private readonly TimeProvider _relogio;
 
@@ -28,7 +31,14 @@ public class CriarFeedbackUseCase
             throw new ValidacaoException($"Tipo de feedback inválido. Use {CodigoEnum.CodigosAceitos<TipoFeedback>()}.");
         }
 
-        var feedback = Feedback.Criar(usuarioId, tipo, request.Mensagem, _relogio.GetUtcNow().UtcDateTime);
+        var agoraUtc = _relogio.GetUtcNow().UtcDateTime;
+        var enviadosNaUltimaHora = await _feedbackRepository.ContarEnviadosDesdeAsync(usuarioId, agoraUtc.AddHours(-1), cancellationToken);
+        if (enviadosNaUltimaHora >= MaxFeedbacksPorHora)
+        {
+            throw new LimiteExcedidoException("Você enviou muitos feedbacks. Tente novamente mais tarde.");
+        }
+
+        var feedback = Feedback.Criar(usuarioId, tipo, request.Mensagem, agoraUtc);
         await _feedbackRepository.AdicionarAsync(feedback, cancellationToken);
 
         return FeedbackDto.De(feedback);

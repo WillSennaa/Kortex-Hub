@@ -15,6 +15,7 @@ public class AlterarSenhaUseCase
     private readonly IPasswordHasher _passwordHasher;
     private readonly VerificadorCodigo _verificadorCodigo;
     private readonly EmissorSessao _emissorSessao;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _relogio;
 
     public AlterarSenhaUseCase(
@@ -23,6 +24,7 @@ public class AlterarSenhaUseCase
         IPasswordHasher passwordHasher,
         VerificadorCodigo verificadorCodigo,
         EmissorSessao emissorSessao,
+        IUnitOfWork unitOfWork,
         TimeProvider relogio)
     {
         _usuarioRepository = usuarioRepository;
@@ -30,6 +32,7 @@ public class AlterarSenhaUseCase
         _passwordHasher = passwordHasher;
         _verificadorCodigo = verificadorCodigo;
         _emissorSessao = emissorSessao;
+        _unitOfWork = unitOfWork;
         _relogio = relogio;
     }
 
@@ -45,15 +48,22 @@ public class AlterarSenhaUseCase
         var usuario = await _usuarioRepository.ObterPorIdAsync(usuarioId, cancellationToken)
             ?? throw new NaoAutorizadoException("Sessão inválida.");
 
+        // Fora da transação: a tentativa errada precisa continuar contada depois da exceção.
         await _verificadorCodigo.ValidarEConsumirAsync(usuario.Id, TipoCodigoVerificacao.TrocarSenha, request.Codigo, cancellationToken);
 
         var agoraUtc = _relogio.GetUtcNow().UtcDateTime;
-        usuario.DefinirSenha(_passwordHasher.GerarHash(request.NovaSenha), agoraUtc);
-        await _usuarioRepository.AtualizarAsync(usuario, cancellationToken);
+        var novoHash = _passwordHasher.GerarHash(request.NovaSenha);
 
-        await _refreshTokenRepository.RevogarTodosDoUsuarioAsync(usuario.Id, agoraUtc, cancellationToken);
+        // Senha nova, sessões antigas derrubadas e sessão nova: tudo ou nada.
+        // Sem a transação, uma falha depois de gravar a senha deixaria as sessões antigas valendo.
+        var sessao = await _unitOfWork.ExecutarEmTransacaoAsync(async ct =>
+        {
+            usuario.DefinirSenha(novoHash, agoraUtc);
+            await _usuarioRepository.AtualizarAsync(usuario, ct);
+            await _refreshTokenRepository.RevogarTodosDoUsuarioAsync(usuario.Id, agoraUtc, ct);
+            return await _emissorSessao.EmitirAsync(usuario, request.Dispositivo, ct);
+        }, cancellationToken);
 
-        var sessao = await _emissorSessao.EmitirAsync(usuario, request.Dispositivo, cancellationToken);
         return sessao.Resposta;
     }
 }

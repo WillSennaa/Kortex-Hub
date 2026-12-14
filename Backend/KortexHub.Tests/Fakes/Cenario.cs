@@ -23,6 +23,7 @@ public class Cenario
     public FeedbackRepositoryFalso Feedbacks { get; } = new();
     public NotificacaoRepositoryFalso Notificacoes { get; } = new();
     public EmailSenderFalso Email { get; } = new();
+    public UnitOfWorkFalso UnitOfWork { get; } = new();
 
     public PasswordHasher PasswordHasher { get; } = new(iteracoes: 1_000);
     public TokenHasher TokenHasher { get; } = new(Encoding.UTF8.GetBytes("segredo-de-teste-com-mais-de-32-bytes!!"));

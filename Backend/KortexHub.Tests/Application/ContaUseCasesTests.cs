@@ -134,7 +134,7 @@ public class ContaUseCasesTests
         var usuario = _cenario.CriarUsuario();
         var codigo = _cenario.CriarCodigo(usuario, TipoCodigoVerificacao.TrocarSenha);
         var alterar = new AlterarSenhaUseCase(_cenario.Usuarios, _cenario.Tokens, _cenario.PasswordHasher,
-            _cenario.VerificadorCodigo, _cenario.EmissorSessao, _cenario.Relogio);
+            _cenario.VerificadorCodigo, _cenario.EmissorSessao, _cenario.UnitOfWork, _cenario.Relogio);
 
         await alterar.ExecutarAsync(usuario.Id, new AlterarSenhaRequest(codigo, "NovaSenha456"));
 
@@ -149,7 +149,7 @@ public class ContaUseCasesTests
         await _cenario.EmissorSessao.EmitirAsync(usuario, "Celular roubado");
         var codigo = _cenario.CriarCodigo(usuario, TipoCodigoVerificacao.TrocarSenha);
         var alterar = new AlterarSenhaUseCase(_cenario.Usuarios, _cenario.Tokens, _cenario.PasswordHasher,
-            _cenario.VerificadorCodigo, _cenario.EmissorSessao, _cenario.Relogio);
+            _cenario.VerificadorCodigo, _cenario.EmissorSessao, _cenario.UnitOfWork, _cenario.Relogio);
 
         var nova = await alterar.ExecutarAsync(usuario.Id, new AlterarSenhaRequest(codigo, "NovaSenha456"));
 
@@ -157,6 +157,23 @@ public class ContaUseCasesTests
         Assert.True(_cenario.Tokens.Tokens.Single(t => t.TokenHash == _cenario.TokenHasher.HashRefreshToken(nova.RefreshToken))
             .EstaAtivo(_cenario.Relogio.AgoraUtc));
         Assert.True(_cenario.PasswordHasher.Verificar("NovaSenha456", usuario.SenhaHash));
+        Assert.Equal(1, _cenario.UnitOfWork.Transacoes);
+    }
+
+    [Fact]
+    public async Task AlterarSenha_CodigoErrado_ContaATentativaENaoAbreTransacao()
+    {
+        var usuario = _cenario.CriarUsuario();
+        _cenario.CriarCodigo(usuario, TipoCodigoVerificacao.TrocarSenha);
+        var alterar = new AlterarSenhaUseCase(_cenario.Usuarios, _cenario.Tokens, _cenario.PasswordHasher,
+            _cenario.VerificadorCodigo, _cenario.EmissorSessao, _cenario.UnitOfWork, _cenario.Relogio);
+
+        await Assert.ThrowsAsync<ValidacaoException>(() =>
+            alterar.ExecutarAsync(usuario.Id, new AlterarSenhaRequest("000000", "NovaSenha456")));
+
+        // A tentativa fica fora da transação para não ser desfeita junto com o erro.
+        Assert.Equal((short)1, _cenario.Codigos.Codigos.Single().Tentativas);
+        Assert.Equal(0, _cenario.UnitOfWork.Transacoes);
     }
 
     [Fact]
@@ -171,7 +188,7 @@ public class ContaUseCasesTests
 
         var codigo = _cenario.CriarCodigo(usuario, TipoCodigoVerificacao.RecuperarSenha);
         var recuperar = new RecuperarSenhaUseCase(_cenario.Usuarios, _cenario.Tokens, _cenario.PasswordHasher,
-            _cenario.VerificadorCodigo, _cenario.Relogio);
+            _cenario.VerificadorCodigo, _cenario.UnitOfWork, _cenario.Relogio);
 
         await recuperar.ExecutarAsync(new RecuperarSenhaRequest(usuario.Email, codigo, "NovaSenha456"));
 
@@ -198,7 +215,7 @@ public class ContaUseCasesTests
     {
         var usuario = _cenario.CriarUsuario();
         await _cenario.EmissorSessao.EmitirAsync(usuario, null);
-        var desativar = new DesativarContaUseCase(_cenario.Usuarios, _cenario.Tokens, _cenario.PasswordHasher, _cenario.Relogio);
+        var desativar = new DesativarContaUseCase(_cenario.Usuarios, _cenario.Tokens, _cenario.PasswordHasher, _cenario.UnitOfWork, _cenario.Relogio);
 
         await desativar.ExecutarAsync(usuario.Id, new DesativarContaRequest(Cenario.SenhaPadrao));
 

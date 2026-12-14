@@ -26,6 +26,15 @@ public class FeedbackRepository : IFeedbackRepository
             .FirstOrDefaultAsync(f => f.Id == id, cancellationToken);
     }
 
+    public async Task<int> ContarEnviadosDesdeAsync(
+        Guid usuarioId,
+        DateTime desdeUtc,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Feedbacks
+            .CountAsync(f => f.UsuarioId == usuarioId && f.EnviadoEm >= desdeUtc, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Feedback>> ListarPorUsuarioAsync(
         Guid usuarioId,
         CancellationToken cancellationToken = default)

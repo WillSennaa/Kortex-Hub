@@ -9,7 +9,7 @@
 ### Saúde da API e do banco
 GET {{host}}/api/health
 
-### Cadastro
+### Cadastro (responde 202 com a mesma mensagem, exista ou não o e-mail; depois faça o login)
 POST {{host}}/api/auth/registrar
 Content-Type: application/json
 

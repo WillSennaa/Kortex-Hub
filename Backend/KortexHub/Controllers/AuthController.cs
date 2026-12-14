@@ -28,13 +28,14 @@ public class AuthController : ApiControllerBase
 
     [HttpPost("registrar")]
     [EnableRateLimiting(LimitesRequisicao.Autenticacao)]
-    [ProducesResponseType<UsuarioDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
     public async Task<IActionResult> Registrar(
         [FromBody] RegistrarUsuarioRequest request,
         CancellationToken cancellationToken)
     {
-        var usuario = await _registrarUsuarioUseCase.ExecutarAsync(request, cancellationToken);
-        return StatusCode(StatusCodes.Status201Created, usuario);
+        // RN35: mesma resposta para e-mail novo e já cadastrado. Em seguida, o app faz o login.
+        await _registrarUsuarioUseCase.ExecutarAsync(request, cancellationToken);
+        return Accepted(new { mensagem = RegistrarUsuarioUseCase.MensagemCadastro });
     }
 
     [HttpPost("login")]

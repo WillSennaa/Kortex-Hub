@@ -13,6 +13,7 @@ public class RecuperarSenhaUseCase
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IPasswordHasher _passwordHasher;
     private readonly VerificadorCodigo _verificadorCodigo;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _relogio;
 
     public RecuperarSenhaUseCase(
@@ -20,12 +21,14 @@ public class RecuperarSenhaUseCase
         IRefreshTokenRepository refreshTokenRepository,
         IPasswordHasher passwordHasher,
         VerificadorCodigo verificadorCodigo,
+        IUnitOfWork unitOfWork,
         TimeProvider relogio)
     {
         _usuarioRepository = usuarioRepository;
         _refreshTokenRepository = refreshTokenRepository;
         _passwordHasher = passwordHasher;
         _verificadorCodigo = verificadorCodigo;
+        _unitOfWork = unitOfWork;
         _relogio = relogio;
     }
 
@@ -38,12 +41,18 @@ public class RecuperarSenhaUseCase
         var usuario = await _usuarioRepository.ObterPorEmailAsync(request.Email, cancellationToken)
             ?? throw new ValidacaoException(VerificadorCodigo.MensagemCodigoInvalido);
 
+        // Fora da transação: a tentativa errada precisa continuar contada depois da exceção.
         await _verificadorCodigo.ValidarEConsumirAsync(usuario.Id, TipoCodigoVerificacao.RecuperarSenha, request.Codigo, cancellationToken);
 
         var agoraUtc = _relogio.GetUtcNow().UtcDateTime;
-        usuario.DefinirSenha(_passwordHasher.GerarHash(request.NovaSenha), agoraUtc);
-        await _usuarioRepository.AtualizarAsync(usuario, cancellationToken);
+        var novoHash = _passwordHasher.GerarHash(request.NovaSenha);
 
-        await _refreshTokenRepository.RevogarTodosDoUsuarioAsync(usuario.Id, agoraUtc, cancellationToken);
+        // Senha nova e sessões antigas derrubadas: tudo ou nada.
+        await _unitOfWork.ExecutarEmTransacaoAsync(async ct =>
+        {
+            usuario.DefinirSenha(novoHash, agoraUtc);
+            await _usuarioRepository.AtualizarAsync(usuario, ct);
+            await _refreshTokenRepository.RevogarTodosDoUsuarioAsync(usuario.Id, agoraUtc, ct);
+        }, cancellationToken);
     }
 }

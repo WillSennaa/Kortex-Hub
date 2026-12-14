@@ -81,6 +81,25 @@ public class AdminEComunicacaoTests
     }
 
     [Fact]
+    public async Task CriarFeedback_PassouDoLimitePorHora_LancaLimiteExcedido_EUmaHoraDepoisLibera()
+    {
+        var usuario = _cenario.CriarUsuario();
+        var criar = new CriarFeedbackUseCase(_cenario.Feedbacks, _cenario.Relogio);
+        for (var i = 0; i < CriarFeedbackUseCase.MaxFeedbacksPorHora; i++)
+        {
+            await criar.ExecutarAsync(usuario.Id, new CriarFeedbackRequest("SUGESTAO", $"Sugestão {i}"));
+        }
+
+        await Assert.ThrowsAsync<LimiteExcedidoException>(() =>
+            criar.ExecutarAsync(usuario.Id, new CriarFeedbackRequest("SUGESTAO", "Mais uma")));
+
+        // Um segundo além da hora: no instante exato de 1 hora os envios ainda contam (>=).
+        _cenario.Relogio.Avancar(TimeSpan.FromHours(1) + TimeSpan.FromSeconds(1));
+        await criar.ExecutarAsync(usuario.Id, new CriarFeedbackRequest("SUGESTAO", "Depois de uma hora"));
+        Assert.Equal(CriarFeedbackUseCase.MaxFeedbacksPorHora + 1, _cenario.Feedbacks.Feedbacks.Count);
+    }
+
+    [Fact]
     public async Task CriarFeedback_TipoInvalido_LancaValidacao()
     {
         var criar = new CriarFeedbackUseCase(_cenario.Feedbacks, _cenario.Relogio);
