@@ -17,6 +17,7 @@ public class RefreshTokenRepository : IRefreshTokenRepository
     public async Task<RefreshToken?> ObterPorTokenHashAsync(string tokenHash, CancellationToken cancellationToken = default)
     {
         return await _context.RefreshTokens
+            .AsNoTracking()
             .FirstOrDefaultAsync(rt => rt.TokenHash == tokenHash, cancellationToken);
     }
 
@@ -26,9 +27,27 @@ public class RefreshTokenRepository : IRefreshTokenRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task AtualizarAsync(RefreshToken refreshToken, CancellationToken cancellationToken = default)
+    public async Task<bool> RevogarSeAtivoAsync(Guid id, DateTime agoraUtc, CancellationToken cancellationToken = default)
     {
-        _context.RefreshTokens.Update(refreshToken);
-        await _context.SaveChangesAsync(cancellationToken);
+        // UPDATE ... WHERE id = @id AND revogado_em IS NULL: o banco garante que só um pedido vence.
+        var linhas = await _context.RefreshTokens
+            .Where(rt => rt.Id == id && rt.RevogadoEm == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(rt => rt.RevogadoEm, (DateTime?)agoraUtc), cancellationToken);
+
+        return linhas == 1;
+    }
+
+    public async Task DefinirSubstitutoAsync(Guid id, Guid substitutoId, CancellationToken cancellationToken = default)
+    {
+        await _context.RefreshTokens
+            .Where(rt => rt.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(rt => rt.SubstituidoPor, (Guid?)substitutoId), cancellationToken);
+    }
+
+    public async Task<int> RevogarTodosDoUsuarioAsync(Guid usuarioId, DateTime agoraUtc, CancellationToken cancellationToken = default)
+    {
+        return await _context.RefreshTokens
+            .Where(rt => rt.UsuarioId == usuarioId && rt.RevogadoEm == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(rt => rt.RevogadoEm, (DateTime?)agoraUtc), cancellationToken);
     }
 }

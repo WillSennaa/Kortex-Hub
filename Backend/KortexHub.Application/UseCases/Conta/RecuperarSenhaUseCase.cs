@@ -1,5 +1,8 @@
 ﻿using KortexHub.Application.DTOs.Conta;
 using KortexHub.Application.Interfaces.Services;
+using KortexHub.Application.Services;
+using KortexHub.Domain.Enums;
+using KortexHub.Domain.Exceptions;
 using KortexHub.Domain.Interfaces.Repositories;
 
 namespace KortexHub.Application.UseCases.Conta;
@@ -7,58 +10,40 @@ namespace KortexHub.Application.UseCases.Conta;
 public class RecuperarSenhaUseCase
 {
     private readonly IUsuarioRepository _usuarioRepository;
-    private readonly ICodigoVerificacaoRepository _codigoVerificacaoRepository;
+    private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IPasswordHasher _passwordHasher;
-    private readonly IJwtTokenService _jwtTokenService;
+    private readonly VerificadorCodigo _verificadorCodigo;
+    private readonly TimeProvider _relogio;
 
     public RecuperarSenhaUseCase(
         IUsuarioRepository usuarioRepository,
-        ICodigoVerificacaoRepository codigoVerificacaoRepository,
+        IRefreshTokenRepository refreshTokenRepository,
         IPasswordHasher passwordHasher,
-        IJwtTokenService jwtTokenService)
+        VerificadorCodigo verificadorCodigo,
+        TimeProvider relogio)
     {
         _usuarioRepository = usuarioRepository;
-        _codigoVerificacaoRepository = codigoVerificacaoRepository;
+        _refreshTokenRepository = refreshTokenRepository;
         _passwordHasher = passwordHasher;
-        _jwtTokenService = jwtTokenService;
+        _verificadorCodigo = verificadorCodigo;
+        _relogio = relogio;
     }
 
+    /// <summary>Define a nova senha e encerra todas as sessões. Depois o app faz login normalmente.</summary>
     public async Task ExecutarAsync(
         RecuperarSenhaRequest request,
         CancellationToken cancellationToken = default)
     {
-        var usuario = await _usuarioRepository.ObterPorEmailAsync(request.Email, cancellationToken);
-        if (usuario is null || usuario.Status != "ATIVO")
-        {
-            throw new UnauthorizedAccessException("Código de verificação inválido ou expirado.");
-        }
+        // Mesma mensagem do código errado, para não revelar se o e-mail existe.
+        var usuario = await _usuarioRepository.ObterPorEmailAsync(request.Email, cancellationToken)
+            ?? throw new ValidacaoException(VerificadorCodigo.MensagemCodigoInvalido);
 
-        var codigoValido = await _codigoVerificacaoRepository.ObterValidoAsync(
-            usuario.Id,
-            "RECUPERAR_SENHA",
-            cancellationToken);
+        await _verificadorCodigo.ValidarEConsumirAsync(usuario.Id, TipoCodigoVerificacao.RecuperarSenha, request.Codigo, cancellationToken);
 
-        var agoraUtc = DateTime.UtcNow;
-        if (codigoValido is null || codigoValido.UsadoEm is not null || codigoValido.ExpiraEm <= agoraUtc || codigoValido.Tentativas >= 5)
-        {
-            throw new UnauthorizedAccessException("Código de verificação inválido ou expirado.");
-        }
-
-        var codigoHashInformado = _jwtTokenService.CalcularHashToken(request.Codigo.Trim());
-        if (codigoValido.CodigoHash != codigoHashInformado)
-        {
-            codigoValido.Tentativas++;
-            await _codigoVerificacaoRepository.AtualizarAsync(codigoValido, cancellationToken);
-            throw new UnauthorizedAccessException("Código de verificação inválido ou expirado.");
-        }
-
-        usuario.SenhaHash = _passwordHasher.GerarHash(request.NovaSenha);
-        usuario.FalhasLogin = 0;
-        usuario.BloqueadoAte = null;
-        usuario.AtualizadoEm = agoraUtc;
+        var agoraUtc = _relogio.GetUtcNow().UtcDateTime;
+        usuario.DefinirSenha(_passwordHasher.GerarHash(request.NovaSenha), agoraUtc);
         await _usuarioRepository.AtualizarAsync(usuario, cancellationToken);
 
-        codigoValido.UsadoEm = agoraUtc;
-        await _codigoVerificacaoRepository.AtualizarAsync(codigoValido, cancellationToken);
+        await _refreshTokenRepository.RevogarTodosDoUsuarioAsync(usuario.Id, agoraUtc, cancellationToken);
     }
 }

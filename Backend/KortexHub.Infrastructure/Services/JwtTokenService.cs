@@ -1,72 +1,58 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
 using KortexHub.Application.Interfaces.Services;
+using KortexHub.Domain.Common;
 using KortexHub.Domain.Entities;
-using Microsoft.Extensions.Configuration;
+using KortexHub.Infrastructure.Configuracao;
 using Microsoft.IdentityModel.Tokens;
 
 namespace KortexHub.Infrastructure.Services;
 
 public class JwtTokenService : IJwtTokenService
 {
-    private readonly IConfiguration _configuration;
+    private readonly JwtConfiguracao _configuracao;
+    private readonly ITokenHasher _tokenHasher;
+    private readonly TimeProvider _relogio;
 
-    public JwtTokenService(IConfiguration configuration)
+    public JwtTokenService(JwtConfiguracao configuracao, ITokenHasher tokenHasher, TimeProvider relogio)
     {
-        _configuration = configuration;
+        _configuracao = configuracao;
+        _tokenHasher = tokenHasher;
+        _relogio = relogio;
     }
 
     public (string Token, DateTime ExpiracaoUtc) GerarAccessToken(Usuario usuario)
     {
-        var secretKey = _configuration["Jwt:SecretKey"]
-            ?? throw new InvalidOperationException("Jwt:SecretKey não foi configurada.");
-        var issuer = _configuration["Jwt:Issuer"] ?? "KortexHub.Api";
-        var audience = _configuration["Jwt:Audience"] ?? "KortexHub.Mobile";
-        var minutosExpiracao = int.TryParse(_configuration["Jwt:AccessTokenMinutes"], out var m) ? m : 30;
-
-        var expiracaoUtc = DateTime.UtcNow.AddMinutes(minutosExpiracao);
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var agoraUtc = _relogio.GetUtcNow().UtcDateTime;
+        var expiracaoUtc = agoraUtc.AddMinutes(_configuracao.AccessTokenMinutes);
+        var credentials = new SigningCredentials(_configuracao.ChaveAssinatura(), SecurityAlgorithms.HmacSha256);
 
         var claims = new List<Claim>
         {
-            new(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
+            new(JwtConfiguracao.ClaimId, usuario.Id.ToString()),
             new(JwtRegisteredClaimNames.Email, usuario.Email),
             new(JwtRegisteredClaimNames.Name, usuario.Nome),
-            new(ClaimTypes.Role, usuario.TipoUsuario),
+            new(JwtConfiguracao.ClaimPerfil, usuario.TipoUsuario.ParaCodigo()), // "COMUM" ou "ADMIN"
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 
-        var tokenDescriptor = new JwtSecurityToken(
-            issuer: issuer,
-            audience: audience,
+        var token = new JwtSecurityToken(
+            issuer: _configuracao.Issuer,
+            audience: _configuracao.Audience,
             claims: claims,
-            notBefore: DateTime.UtcNow,
+            notBefore: agoraUtc,
             expires: expiracaoUtc,
-            signingCredentials: credentials
-        );
+            signingCredentials: credentials);
 
-        var tokenString = new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
-        return (tokenString, expiracaoUtc);
+        return (new JwtSecurityTokenHandler().WriteToken(token), expiracaoUtc);
     }
 
     public (string Token, string TokenHash, DateTime ExpiracaoUtc) GerarRefreshToken()
     {
-        var bytesAleatorios = RandomNumberGenerator.GetBytes(64);
-        var tokenPuro = Convert.ToBase64String(bytesAleatorios);
-        var tokenHash = CalcularHashToken(tokenPuro);
+        var tokenPuro = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+        var expiracaoUtc = _relogio.GetUtcNow().UtcDateTime.AddDays(_configuracao.RefreshTokenDays);
 
-        var diasExpiracao = int.TryParse(_configuration["Jwt:RefreshTokenDays"], out var d) ? d : 30;
-        var expiracaoUtc = DateTime.UtcNow.AddDays(diasExpiracao);
-
-        return (tokenPuro, tokenHash, expiracaoUtc);
-    }
-
-    public string CalcularHashToken(string tokenPuro)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(tokenPuro));
-        return Convert.ToHexString(bytes).ToLowerInvariant();
+        return (tokenPuro, _tokenHasher.HashRefreshToken(tokenPuro), expiracaoUtc);
     }
 }

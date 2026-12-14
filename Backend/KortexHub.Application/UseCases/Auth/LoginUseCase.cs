@@ -1,110 +1,75 @@
 ﻿using KortexHub.Application.DTOs.Auth;
 using KortexHub.Application.Interfaces.Services;
-using KortexHub.Domain.Entities;
+using KortexHub.Application.Services;
+using KortexHub.Domain.Exceptions;
 using KortexHub.Domain.Interfaces.Repositories;
 
 namespace KortexHub.Application.UseCases.Auth;
 
 public class LoginUseCase
 {
-    private const short MaxFalhasLogin = 5;
-    private static readonly TimeSpan DuracaoBloqueio = TimeSpan.FromMinutes(15);
+    /// <summary>RN35: a mesma mensagem para e-mail inexistente, senha errada, conta bloqueada.</summary>
+    public const string MensagemFalha = "E-mail ou senha incorretos.";
 
     private readonly IUsuarioRepository _usuarioRepository;
-    private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IPasswordHasher _passwordHasher;
-    private readonly IJwtTokenService _jwtTokenService;
+    private readonly EmissorSessao _emissorSessao;
+    private readonly TimeProvider _relogio;
 
     public LoginUseCase(
         IUsuarioRepository usuarioRepository,
-        IRefreshTokenRepository refreshTokenRepository,
         IPasswordHasher passwordHasher,
-        IJwtTokenService jwtTokenService)
+        EmissorSessao emissorSessao,
+        TimeProvider relogio)
     {
         _usuarioRepository = usuarioRepository;
-        _refreshTokenRepository = refreshTokenRepository;
         _passwordHasher = passwordHasher;
-        _jwtTokenService = jwtTokenService;
+        _emissorSessao = emissorSessao;
+        _relogio = relogio;
     }
 
     public async Task<AuthResponse> ExecutarAsync(
         LoginRequest request,
         CancellationToken cancellationToken = default)
     {
-        var agoraUtc = DateTime.UtcNow;
+        var agoraUtc = _relogio.GetUtcNow().UtcDateTime;
         var usuario = await _usuarioRepository.ObterPorEmailAsync(request.Email, cancellationToken);
 
-        if (usuario is null || usuario.Status != "ATIVO")
+        if (usuario is null)
         {
-            throw new UnauthorizedAccessException("Credenciais inválidas ou conta inativa.");
+            // Gasta o mesmo tempo de uma conta real para não revelar se o e-mail existe.
+            _passwordHasher.SimularVerificacao(request.Senha);
+            throw new NaoAutorizadoException(MensagemFalha);
         }
 
-        if (usuario.BloqueadoAte.HasValue && usuario.BloqueadoAte.Value > agoraUtc)
+        if (usuario.EstaBloqueado(agoraUtc))
         {
-            throw new UnauthorizedAccessException("Login temporariamente bloqueado por excesso de tentativas. Tente novamente mais tarde.");
+            throw new NaoAutorizadoException(MensagemFalha);
         }
 
         if (!_passwordHasher.Verificar(request.Senha, usuario.SenhaHash))
         {
-            if (usuario.BloqueadoAte.HasValue && usuario.BloqueadoAte.Value <= agoraUtc)
-            {
-                usuario.FalhasLogin = 0;
-                usuario.BloqueadoAte = null;
-            }
-
-            usuario.FalhasLogin = usuario.FalhasLogin < short.MaxValue
-                ? (short)(usuario.FalhasLogin + 1)
-                : short.MaxValue;
-
-            if (usuario.FalhasLogin >= MaxFalhasLogin)
-            {
-                usuario.BloqueadoAte = agoraUtc.Add(DuracaoBloqueio);
-            }
-
-            usuario.AtualizadoEm = agoraUtc;
+            usuario.RegistrarFalhaLogin(agoraUtc);
             await _usuarioRepository.AtualizarAsync(usuario, cancellationToken);
-
-            throw new UnauthorizedAccessException("Credenciais inválidas ou conta inativa.");
+            throw new NaoAutorizadoException(MensagemFalha);
         }
 
-        if (usuario.FalhasLogin > 0 || usuario.BloqueadoAte.HasValue)
+        // Zera as falhas e reativa a conta se ela estava desativada (RN34).
+        var precisaGravar = usuario.RegistrarLoginBemSucedido(agoraUtc);
+
+        // Hash antigo (menos iterações): refaz agora que temos a senha em mãos.
+        if (_passwordHasher.PrecisaRehash(usuario.SenhaHash))
         {
-            usuario.FalhasLogin = 0;
-            usuario.BloqueadoAte = null;
-            usuario.AtualizadoEm = agoraUtc;
+            usuario.DefinirSenha(_passwordHasher.GerarHash(request.Senha), agoraUtc);
+            precisaGravar = true;
+        }
+
+        if (precisaGravar)
+        {
             await _usuarioRepository.AtualizarAsync(usuario, cancellationToken);
         }
 
-        var (accessToken, accessExp) = _jwtTokenService.GerarAccessToken(usuario);
-        var (refreshTokenPuro, refreshTokenHash, refreshExp) = _jwtTokenService.GerarRefreshToken();
-
-        var refreshTokenEntity = new RefreshToken
-        {
-            Id = Guid.NewGuid(),
-            UsuarioId = usuario.Id,
-            TokenHash = refreshTokenHash,
-            Dispositivo = request.Dispositivo,
-            CriadoEm = agoraUtc,
-            ExpiraEm = refreshExp,
-            RevogadoEm = null,
-            SubstituidoPor = null
-        };
-
-        await _refreshTokenRepository.AdicionarAsync(refreshTokenEntity, cancellationToken);
-
-        return new AuthResponse(
-            accessToken,
-            accessExp,
-            refreshTokenPuro,
-            refreshExp,
-            new UsuarioDto(
-                usuario.Id,
-                usuario.Nome,
-                usuario.Sobrenome,
-                usuario.Email,
-                usuario.Status,
-                usuario.TipoUsuario
-            )
-        );
+        var sessao = await _emissorSessao.EmitirAsync(usuario, request.Dispositivo, cancellationToken);
+        return sessao.Resposta;
     }
 }

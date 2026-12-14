@@ -1,7 +1,9 @@
-﻿namespace KortexHub.Application.DTOs.Conta;
+﻿using System.ComponentModel.DataAnnotations;
+using KortexHub.Application.Validation;
+
+namespace KortexHub.Application.DTOs.Conta;
 
 public record ExcluirContaRequest(
-    Guid UsuarioId,
-    string Codigo,
-    string SenhaAtual
+    [Required, RegularExpression(FormatosValidacao.Codigo, ErrorMessage = FormatosValidacao.MensagemCodigo)] string Codigo,
+    [Required, StringLength(SenhaForteAttribute.TamanhoMaximo)] string SenhaAtual
 );

@@ -1,5 +1,8 @@
-﻿using KortexHub.Application.DTOs.Conta;
-using KortexHub.Application.Interfaces.Services;
+﻿using KortexHub.Application.DTOs.Auth;
+using KortexHub.Application.DTOs.Conta;
+using KortexHub.Application.Services;
+using KortexHub.Domain.Enums;
+using KortexHub.Domain.Exceptions;
 using KortexHub.Domain.Interfaces.Repositories;
 
 namespace KortexHub.Application.UseCases.Conta;
@@ -7,62 +10,48 @@ namespace KortexHub.Application.UseCases.Conta;
 public class AlterarEmailUseCase
 {
     private readonly IUsuarioRepository _usuarioRepository;
-    private readonly ICodigoVerificacaoRepository _codigoVerificacaoRepository;
-    private readonly IJwtTokenService _jwtTokenService;
+    private readonly VerificadorCodigo _verificadorCodigo;
+    private readonly TimeProvider _relogio;
 
     public AlterarEmailUseCase(
         IUsuarioRepository usuarioRepository,
-        ICodigoVerificacaoRepository codigoVerificacaoRepository,
-        IJwtTokenService jwtTokenService)
+        VerificadorCodigo verificadorCodigo,
+        TimeProvider relogio)
     {
         _usuarioRepository = usuarioRepository;
-        _codigoVerificacaoRepository = codigoVerificacaoRepository;
-        _jwtTokenService = jwtTokenService;
+        _verificadorCodigo = verificadorCodigo;
+        _relogio = relogio;
     }
 
-    public async Task ExecutarAsync(
+    /// <summary>
+    /// O código foi enviado ao e-mail novo, então acertá-lo prova que a pessoa controla
+    /// esse endereço; por isso ele já fica marcado como verificado.
+    /// </summary>
+    public async Task<UsuarioDto> ExecutarAsync(
+        Guid usuarioId,
         AlterarEmailRequest request,
         CancellationToken cancellationToken = default)
     {
-        var novoEmailNormalizado = request.NovoEmail.Trim().ToLowerInvariant();
+        var usuario = await _usuarioRepository.ObterPorIdAsync(usuarioId, cancellationToken)
+            ?? throw new NaoAutorizadoException("Sessão inválida.");
 
-        if (await _usuarioRepository.ExisteEmailAsync(novoEmailNormalizado, cancellationToken))
-        {
-            throw new InvalidOperationException("Este e-mail já está em uso por outra conta.");
-        }
-
-        var usuario = await _usuarioRepository.ObterPorIdAsync(request.UsuarioId, cancellationToken)
-            ?? throw new KeyNotFoundException("Usuário não encontrado.");
-
-        var codigoValido = await _codigoVerificacaoRepository.ObterValidoAsync(
+        var codigo = await _verificadorCodigo.ValidarEConsumirAsync(
             usuario.Id,
-            "TROCAR_EMAIL",
+            TipoCodigoVerificacao.TrocarEmail,
+            request.Codigo,
             cancellationToken);
 
-        var agoraUtc = DateTime.UtcNow;
-        if (codigoValido is null
-            || codigoValido.UsadoEm is not null
-            || codigoValido.ExpiraEm <= agoraUtc
-            || codigoValido.Tentativas >= 5
-            || !string.Equals(codigoValido.NovoEmail, novoEmailNormalizado, StringComparison.OrdinalIgnoreCase))
+        var novoEmail = codigo.NovoEmail!; // garantido por ck_codigo_novo_email
+
+        // Outra conta pode ter usado o endereço depois que o código foi pedido.
+        if (await _usuarioRepository.ExisteEmailAsync(novoEmail, cancellationToken))
         {
-            throw new UnauthorizedAccessException("Código de verificação inválido ou expirado.");
+            throw new ConflitoException("Este e-mail já está em uso por outra conta.");
         }
 
-        var codigoHashInformado = _jwtTokenService.CalcularHashToken(request.Codigo.Trim());
-        if (codigoValido.CodigoHash != codigoHashInformado)
-        {
-            codigoValido.Tentativas++;
-            await _codigoVerificacaoRepository.AtualizarAsync(codigoValido, cancellationToken);
-            throw new UnauthorizedAccessException("Código de verificação inválido ou expirado.");
-        }
-
-        usuario.Email = novoEmailNormalizado;
-        usuario.EmailVerificadoEm = agoraUtc;
-        usuario.AtualizadoEm = agoraUtc;
+        usuario.AlterarEmail(novoEmail, _relogio.GetUtcNow().UtcDateTime);
         await _usuarioRepository.AtualizarAsync(usuario, cancellationToken);
 
-        codigoValido.UsadoEm = agoraUtc;
-        await _codigoVerificacaoRepository.AtualizarAsync(codigoValido, cancellationToken);
+        return UsuarioDto.De(usuario);
     }
 }

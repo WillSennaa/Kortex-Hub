@@ -1,6 +1,7 @@
 ﻿using KortexHub.Application.DTOs.Auth;
 using KortexHub.Application.Interfaces.Services;
 using KortexHub.Domain.Entities;
+using KortexHub.Domain.Exceptions;
 using KortexHub.Domain.Interfaces.Repositories;
 
 namespace KortexHub.Application.UseCases.Auth;
@@ -9,54 +10,39 @@ public class RegistrarUsuarioUseCase
 {
     private readonly IUsuarioRepository _usuarioRepository;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly TimeProvider _relogio;
 
     public RegistrarUsuarioUseCase(
         IUsuarioRepository usuarioRepository,
-        IPasswordHasher passwordHasher)
+        IPasswordHasher passwordHasher,
+        TimeProvider relogio)
     {
         _usuarioRepository = usuarioRepository;
         _passwordHasher = passwordHasher;
+        _relogio = relogio;
     }
 
     public async Task<UsuarioDto> ExecutarAsync(
         RegistrarUsuarioRequest request,
         CancellationToken cancellationToken = default)
     {
-        var emailNormalizado = request.Email.Trim().ToLowerInvariant();
+        var email = Usuario.NormalizarEmail(request.Email);
 
-        if (await _usuarioRepository.ExisteEmailAsync(emailNormalizado, cancellationToken))
+        // RN01. Se dois cadastros iguais chegarem juntos, o índice único do banco
+        // barra o segundo e o handler global responde 409.
+        if (await _usuarioRepository.ExisteEmailAsync(email, cancellationToken))
         {
-            throw new InvalidOperationException("Já existe um usuário cadastrado com este e-mail.");
+            throw new ConflitoException("Já existe um usuário cadastrado com este e-mail.");
         }
 
-        var agoraUtc = DateTime.UtcNow;
-
-        var usuario = new Usuario
-        {
-            Id = Guid.NewGuid(),
-            Nome = request.Nome.Trim(),
-            Sobrenome = request.Sobrenome.Trim(),
-            Email = emailNormalizado,
-            SenhaHash = _passwordHasher.GerarHash(request.Senha),
-            EmailVerificadoEm = null,
-            Status = "ATIVO",
-            TipoUsuario = "COMUM",
-            NivelPermissao = null,
-            FalhasLogin = 0,
-            BloqueadoAte = null,
-            CriadoEm = agoraUtc,
-            AtualizadoEm = agoraUtc
-        };
+        var usuario = Usuario.Criar(
+            request.Nome,
+            request.Sobrenome,
+            email,
+            _passwordHasher.GerarHash(request.Senha),
+            _relogio.GetUtcNow().UtcDateTime);
 
         await _usuarioRepository.AdicionarAsync(usuario, cancellationToken);
-
-        return new UsuarioDto(
-            usuario.Id,
-            usuario.Nome,
-            usuario.Sobrenome,
-            usuario.Email,
-            usuario.Status,
-            usuario.TipoUsuario
-        );
+        return UsuarioDto.De(usuario);
     }
 }

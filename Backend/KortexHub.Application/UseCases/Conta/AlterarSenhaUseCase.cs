@@ -1,5 +1,9 @@
-﻿using KortexHub.Application.DTOs.Conta;
+﻿using KortexHub.Application.DTOs.Auth;
+using KortexHub.Application.DTOs.Conta;
 using KortexHub.Application.Interfaces.Services;
+using KortexHub.Application.Services;
+using KortexHub.Domain.Enums;
+using KortexHub.Domain.Exceptions;
 using KortexHub.Domain.Interfaces.Repositories;
 
 namespace KortexHub.Application.UseCases.Conta;
@@ -7,53 +11,49 @@ namespace KortexHub.Application.UseCases.Conta;
 public class AlterarSenhaUseCase
 {
     private readonly IUsuarioRepository _usuarioRepository;
-    private readonly ICodigoVerificacaoRepository _codigoVerificacaoRepository;
+    private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IPasswordHasher _passwordHasher;
-    private readonly IJwtTokenService _jwtTokenService;
+    private readonly VerificadorCodigo _verificadorCodigo;
+    private readonly EmissorSessao _emissorSessao;
+    private readonly TimeProvider _relogio;
 
     public AlterarSenhaUseCase(
         IUsuarioRepository usuarioRepository,
-        ICodigoVerificacaoRepository codigoVerificacaoRepository,
+        IRefreshTokenRepository refreshTokenRepository,
         IPasswordHasher passwordHasher,
-        IJwtTokenService jwtTokenService)
+        VerificadorCodigo verificadorCodigo,
+        EmissorSessao emissorSessao,
+        TimeProvider relogio)
     {
         _usuarioRepository = usuarioRepository;
-        _codigoVerificacaoRepository = codigoVerificacaoRepository;
+        _refreshTokenRepository = refreshTokenRepository;
         _passwordHasher = passwordHasher;
-        _jwtTokenService = jwtTokenService;
+        _verificadorCodigo = verificadorCodigo;
+        _emissorSessao = emissorSessao;
+        _relogio = relogio;
     }
 
-    public async Task ExecutarAsync(
+    /// <summary>
+    /// Troca a senha e derruba todas as sessões (inclusive as de quem roubou uma).
+    /// Devolve uma sessão nova para o aparelho que fez a troca continuar logado.
+    /// </summary>
+    public async Task<AuthResponse> ExecutarAsync(
+        Guid usuarioId,
         AlterarSenhaRequest request,
         CancellationToken cancellationToken = default)
     {
-        var usuario = await _usuarioRepository.ObterPorIdAsync(request.UsuarioId, cancellationToken)
-            ?? throw new KeyNotFoundException("Usuário não encontrado.");
+        var usuario = await _usuarioRepository.ObterPorIdAsync(usuarioId, cancellationToken)
+            ?? throw new NaoAutorizadoException("Sessão inválida.");
 
-        var codigoValido = await _codigoVerificacaoRepository.ObterValidoAsync(
-            usuario.Id,
-            "TROCAR_SENHA",
-            cancellationToken);
+        await _verificadorCodigo.ValidarEConsumirAsync(usuario.Id, TipoCodigoVerificacao.TrocarSenha, request.Codigo, cancellationToken);
 
-        var agoraUtc = DateTime.UtcNow;
-        if (codigoValido is null || codigoValido.UsadoEm is not null || codigoValido.ExpiraEm <= agoraUtc || codigoValido.Tentativas >= 5)
-        {
-            throw new UnauthorizedAccessException("Código de verificação inválido ou expirado.");
-        }
-
-        var codigoHashInformado = _jwtTokenService.CalcularHashToken(request.Codigo.Trim());
-        if (codigoValido.CodigoHash != codigoHashInformado)
-        {
-            codigoValido.Tentativas++;
-            await _codigoVerificacaoRepository.AtualizarAsync(codigoValido, cancellationToken);
-            throw new UnauthorizedAccessException("Código de verificação inválido ou expirado.");
-        }
-
-        usuario.SenhaHash = _passwordHasher.GerarHash(request.NovaSenha);
-        usuario.AtualizadoEm = agoraUtc;
+        var agoraUtc = _relogio.GetUtcNow().UtcDateTime;
+        usuario.DefinirSenha(_passwordHasher.GerarHash(request.NovaSenha), agoraUtc);
         await _usuarioRepository.AtualizarAsync(usuario, cancellationToken);
 
-        codigoValido.UsadoEm = agoraUtc;
-        await _codigoVerificacaoRepository.AtualizarAsync(codigoValido, cancellationToken);
+        await _refreshTokenRepository.RevogarTodosDoUsuarioAsync(usuario.Id, agoraUtc, cancellationToken);
+
+        var sessao = await _emissorSessao.EmitirAsync(usuario, request.Dispositivo, cancellationToken);
+        return sessao.Resposta;
     }
 }

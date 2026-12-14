@@ -1,13 +1,18 @@
-using System.Text;
+using KortexHub.Api.Configuracao;
 using KortexHub.Api.Middleware;
 using KortexHub.Infrastructure;
+using KortexHub.Infrastructure.Configuracao;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services
+    .AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+        options.InvalidModelStateResponseFactory = RespostaValidacao.Criar);
+
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer((document, context, cancellationToken) =>
@@ -36,33 +41,41 @@ builder.Services.AddOpenApi(options =>
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration, exibirCodigosNoLog: builder.Environment.IsDevelopment());
 
-var jwtSecretKey = builder.Configuration["Jwt:SecretKey"]
-    ?? throw new InvalidOperationException("Jwt:SecretKey não foi configurada.");
-var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "KortexHub.Api";
-var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "KortexHub.Mobile";
+var jwtConfiguracao = JwtConfiguracao.Carregar(builder.Configuration);
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtIssuer,
-            ValidAudience = jwtAudience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecretKey)),
-            ClockSkew = TimeSpan.Zero
-        };
+        // Mantém os nomes curtos ("sub", "role") que a API emite e o app lê.
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = jwtConfiguracao.ParametrosValidacao();
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddLimitesDeRequisicao(builder.Configuration);
+
+// Atrás de um proxy (Render, Railway, Fly etc.) o IP real chega em X-Forwarded-For.
+// Só ligue onde a API NÃO fica exposta direto: senão qualquer um forja o cabeçalho e escapa do limite por IP.
+var confiarEmProxy = builder.Configuration.GetValue<bool>("Proxy:ConfiarEmCabecalhosEncaminhados");
+if (confiarEmProxy)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
 
 var app = builder.Build();
+
+if (confiarEmProxy)
+{
+    app.UseForwardedHeaders();
+}
 
 app.UseExceptionHandler();
 
@@ -76,6 +89,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

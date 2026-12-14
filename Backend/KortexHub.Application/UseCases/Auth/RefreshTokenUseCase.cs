@@ -1,79 +1,81 @@
 ﻿using KortexHub.Application.DTOs.Auth;
 using KortexHub.Application.Interfaces.Services;
-using KortexHub.Domain.Entities;
+using KortexHub.Application.Services;
+using KortexHub.Domain.Exceptions;
 using KortexHub.Domain.Interfaces.Repositories;
 
 namespace KortexHub.Application.UseCases.Auth;
 
 public class RefreshTokenUseCase
 {
+    private const string MensagemInvalido = "Refresh token inválido ou expirado.";
+
     private readonly IUsuarioRepository _usuarioRepository;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
-    private readonly IJwtTokenService _jwtTokenService;
+    private readonly ITokenHasher _tokenHasher;
+    private readonly EmissorSessao _emissorSessao;
+    private readonly TimeProvider _relogio;
 
     public RefreshTokenUseCase(
         IUsuarioRepository usuarioRepository,
         IRefreshTokenRepository refreshTokenRepository,
-        IJwtTokenService jwtTokenService)
+        ITokenHasher tokenHasher,
+        EmissorSessao emissorSessao,
+        TimeProvider relogio)
     {
         _usuarioRepository = usuarioRepository;
         _refreshTokenRepository = refreshTokenRepository;
-        _jwtTokenService = jwtTokenService;
+        _tokenHasher = tokenHasher;
+        _emissorSessao = emissorSessao;
+        _relogio = relogio;
     }
 
     public async Task<AuthResponse> ExecutarAsync(
         RefreshTokenRequest request,
         CancellationToken cancellationToken = default)
     {
-        var tokenHash = _jwtTokenService.CalcularHashToken(request.RefreshToken);
+        var agoraUtc = _relogio.GetUtcNow().UtcDateTime;
+        var tokenHash = _tokenHasher.HashRefreshToken(request.RefreshToken);
         var tokenSalvo = await _refreshTokenRepository.ObterPorTokenHashAsync(tokenHash, cancellationToken);
 
-        if (tokenSalvo is null || tokenSalvo.RevogadoEm is not null || tokenSalvo.ExpiraEm <= DateTime.UtcNow)
+        if (tokenSalvo is null)
         {
-            throw new UnauthorizedAccessException("Refresh token inválido ou expirado.");
+            throw new NaoAutorizadoException(MensagemInvalido);
+        }
+
+        // ADR-10: um token já trocado na rotação voltou a ser usado. Ou o app dono dele
+        // ou um ladrão tem uma cópia; não dá para saber qual, então todas as sessões caem.
+        if (tokenSalvo.FoiRotacionado)
+        {
+            await _refreshTokenRepository.RevogarTodosDoUsuarioAsync(tokenSalvo.UsuarioId, agoraUtc, cancellationToken);
+            throw new NaoAutorizadoException(MensagemInvalido);
+        }
+
+        if (!tokenSalvo.EstaAtivo(agoraUtc))
+        {
+            throw new NaoAutorizadoException(MensagemInvalido);
         }
 
         var usuario = await _usuarioRepository.ObterPorIdAsync(tokenSalvo.UsuarioId, cancellationToken);
-        if (usuario is null || usuario.Status != "ATIVO")
+        if (usuario is null || !usuario.EstaAtivo)
         {
-            throw new UnauthorizedAccessException("Usuário inválido ou inativo.");
+            throw new NaoAutorizadoException(MensagemInvalido);
         }
 
-        var agoraUtc = DateTime.UtcNow;
-        var (accessToken, accessExp) = _jwtTokenService.GerarAccessToken(usuario);
-        var (novoRefreshTokenPuro, novoRefreshTokenHash, novoRefreshExp) = _jwtTokenService.GerarRefreshToken();
-
-        var novoRefreshEntity = new RefreshToken
+        // Revogação condicional: se dois pedidos chegarem com o mesmo token,
+        // só um passa; o outro é tratado como reuso.
+        if (!await _refreshTokenRepository.RevogarSeAtivoAsync(tokenSalvo.Id, agoraUtc, cancellationToken))
         {
-            Id = Guid.NewGuid(),
-            UsuarioId = usuario.Id,
-            TokenHash = novoRefreshTokenHash,
-            Dispositivo = request.Dispositivo ?? tokenSalvo.Dispositivo,
-            CriadoEm = agoraUtc,
-            ExpiraEm = novoRefreshExp,
-            RevogadoEm = null,
-            SubstituidoPor = null
-        };
+            await _refreshTokenRepository.RevogarTodosDoUsuarioAsync(usuario.Id, agoraUtc, cancellationToken);
+            throw new NaoAutorizadoException(MensagemInvalido);
+        }
 
-        await _refreshTokenRepository.AdicionarAsync(novoRefreshEntity, cancellationToken);
+        var sessao = await _emissorSessao.EmitirAsync(
+            usuario,
+            request.Dispositivo ?? tokenSalvo.Dispositivo,
+            cancellationToken);
 
-        tokenSalvo.RevogadoEm = agoraUtc;
-        tokenSalvo.SubstituidoPor = novoRefreshEntity.Id;
-        await _refreshTokenRepository.AtualizarAsync(tokenSalvo, cancellationToken);
-
-        return new AuthResponse(
-            accessToken,
-            accessExp,
-            novoRefreshTokenPuro,
-            novoRefreshExp,
-            new UsuarioDto(
-                usuario.Id,
-                usuario.Nome,
-                usuario.Sobrenome,
-                usuario.Email,
-                usuario.Status,
-                usuario.TipoUsuario
-            )
-        );
+        await _refreshTokenRepository.DefinirSubstitutoAsync(tokenSalvo.Id, sessao.RefreshTokenId, cancellationToken);
+        return sessao.Resposta;
     }
 }

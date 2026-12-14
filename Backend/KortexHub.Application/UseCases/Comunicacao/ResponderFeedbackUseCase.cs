@@ -1,47 +1,40 @@
 ﻿using KortexHub.Application.DTOs.Comunicacao;
+using KortexHub.Application.Services;
+using KortexHub.Domain.Exceptions;
 using KortexHub.Domain.Interfaces.Repositories;
 
 namespace KortexHub.Application.UseCases.Comunicacao;
 
 public class ResponderFeedbackUseCase
 {
-    private readonly IUsuarioRepository _usuarioRepository;
     private readonly IFeedbackRepository _feedbackRepository;
+    private readonly VerificadorAdmin _verificadorAdmin;
+    private readonly TimeProvider _relogio;
 
     public ResponderFeedbackUseCase(
-        IUsuarioRepository usuarioRepository,
-        IFeedbackRepository feedbackRepository)
+        IFeedbackRepository feedbackRepository,
+        VerificadorAdmin verificadorAdmin,
+        TimeProvider relogio)
     {
-        _usuarioRepository = usuarioRepository;
         _feedbackRepository = feedbackRepository;
+        _verificadorAdmin = verificadorAdmin;
+        _relogio = relogio;
     }
 
-    public async Task ExecutarAsync(
+    public async Task<FeedbackDto> ExecutarAsync(
         Guid adminId,
         Guid feedbackId,
         ResponderFeedbackRequest request,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(request.Resposta))
-        {
-            throw new ArgumentException("A resposta do feedback é obrigatória.");
-        }
-
-        var admin = await _usuarioRepository.ObterPorIdAsync(adminId, cancellationToken)
-            ?? throw new KeyNotFoundException("Administrador não encontrado.");
-
-        if (admin.Status != "ATIVO" || !string.Equals(admin.TipoUsuario, "ADMIN", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new UnauthorizedAccessException("Acesso restrito a administradores.");
-        }
+        var admin = await _verificadorAdmin.ObterAdminAtivoAsync(adminId, cancellationToken);
 
         var feedback = await _feedbackRepository.ObterPorIdAsync(feedbackId, cancellationToken)
-            ?? throw new KeyNotFoundException("Feedback não encontrado.");
+            ?? throw new NaoEncontradoException("Feedback não encontrado.");
 
-        feedback.AdminId = admin.Id;
-        feedback.Resposta = request.Resposta.Trim();
-        feedback.RespondidoEm = DateTime.UtcNow;
-
+        feedback.Responder(admin.Id, request.Resposta, _relogio.GetUtcNow().UtcDateTime);
         await _feedbackRepository.AtualizarAsync(feedback, cancellationToken);
+
+        return FeedbackDto.De(feedback);
     }
 }

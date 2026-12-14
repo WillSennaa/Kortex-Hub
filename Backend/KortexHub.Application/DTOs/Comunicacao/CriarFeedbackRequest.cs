@@ -1,6 +1,9 @@
-﻿namespace KortexHub.Application.DTOs.Comunicacao;
+﻿using System.ComponentModel.DataAnnotations;
+using KortexHub.Application.Validation;
+
+namespace KortexHub.Application.DTOs.Comunicacao;
 
 public record CriarFeedbackRequest(
-    string Tipo, // "BUG", "SUGESTAO" ou "OUTRO"
-    string Mensagem
+    [Required] string Tipo, // "BUG", "SUGESTAO" ou "OUTRO"
+    [Required, StringLength(FormatosValidacao.TamanhoMaxTexto)] string Mensagem
 );

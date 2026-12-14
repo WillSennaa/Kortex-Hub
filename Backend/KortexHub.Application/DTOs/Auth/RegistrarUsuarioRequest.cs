@@ -1,8 +1,11 @@
-﻿namespace KortexHub.Application.DTOs.Auth;
+﻿using System.ComponentModel.DataAnnotations;
+using KortexHub.Application.Validation;
+
+namespace KortexHub.Application.DTOs.Auth;
 
 public record RegistrarUsuarioRequest(
-    string Nome,
-    string Sobrenome,
-    string Email,
-    string Senha
+    [Required, StringLength(FormatosValidacao.TamanhoMaxNome)] string Nome,
+    [Required, StringLength(FormatosValidacao.TamanhoMaxNome)] string Sobrenome,
+    [Required, EmailAddress, StringLength(FormatosValidacao.TamanhoMaxEmail)] string Email,
+    [Required, SenhaForte] string Senha
 );

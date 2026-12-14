@@ -37,6 +37,31 @@ public class FeedbackRepository : IFeedbackRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Feedback>> ListarAsync(
+        bool? respondidos,
+        int pagina,
+        int tamanhoPagina,
+        CancellationToken cancellationToken = default)
+    {
+        var consulta = _context.Feedbacks.AsNoTracking();
+
+        if (respondidos == true)
+        {
+            consulta = consulta.Where(f => f.RespondidoEm != null);
+        }
+        else if (respondidos == false)
+        {
+            consulta = consulta.Where(f => f.RespondidoEm == null); // usa ix_feedbacks_pendentes
+        }
+
+        return await consulta
+            .OrderBy(f => f.EnviadoEm)
+            .ThenBy(f => f.Id)
+            .Skip((pagina - 1) * tamanhoPagina)
+            .Take(tamanhoPagina)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AtualizarAsync(Feedback feedback, CancellationToken cancellationToken = default)
     {
         _context.Feedbacks.Update(feedback);

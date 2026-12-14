@@ -1,5 +1,8 @@
-﻿namespace KortexHub.Application.DTOs.Comunicacao;
+﻿using System.ComponentModel.DataAnnotations;
+using KortexHub.Application.Validation;
+
+namespace KortexHub.Application.DTOs.Comunicacao;
 
 public record ResponderFeedbackRequest(
-    string Resposta
+    [Required, StringLength(FormatosValidacao.TamanhoMaxTexto)] string Resposta
 );

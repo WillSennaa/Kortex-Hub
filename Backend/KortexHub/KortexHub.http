@@ -1,6 +1,193 @@
-@KortexHub_HostAddress = http://localhost:5254
+# Requisições de teste da API (extensão REST Client do VS Code ou o editor .http do Visual Studio).
+# Em desenvolvimento, os códigos de verificação aparecem no log do console.
+# Depois do login, copie o accessToken para @token e o refreshToken para @refresh.
 
-GET {{KortexHub_HostAddress}}/weatherforecast/
-Accept: application/json
+@host = http://localhost:5254
+@token = cole-o-access-token-aqui
+@refresh = cole-o-refresh-token-aqui
 
-###
+### Saúde da API e do banco
+GET {{host}}/api/health
+
+### Cadastro
+POST {{host}}/api/auth/registrar
+Content-Type: application/json
+
+{
+  "nome": "Cauã",
+  "sobrenome": "Teste",
+  "email": "caua@example.com",
+  "senha": "SenhaForte123"
+}
+
+### Login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "caua@example.com",
+  "senha": "SenhaForte123",
+  "dispositivo": "Android - Teste"
+}
+
+### Renovar sessão (o refresh token antigo deixa de valer)
+POST {{host}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refresh}}"
+}
+
+### Logout
+POST {{host}}/api/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refresh}}"
+}
+
+### Pedir código (CONFIRMAR_EMAIL, TROCAR_EMAIL, TROCAR_SENHA ou EXCLUIR_CONTA)
+POST {{host}}/api/conta/codigo
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "finalidade": "TROCAR_EMAIL",
+  "novoEmail": "novo@example.com"
+}
+
+### Confirmar e-mail
+POST {{host}}/api/conta/confirmar-email
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "codigo": "123456"
+}
+
+### Trocar e-mail (o código foi enviado ao e-mail novo)
+POST {{host}}/api/conta/alterar-email
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "codigo": "123456"
+}
+
+### Trocar senha (devolve uma sessão nova; as outras caem)
+POST {{host}}/api/conta/alterar-senha
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "codigo": "123456",
+  "novaSenha": "OutraSenha456"
+}
+
+### Recuperar senha: 1) pedir código
+POST {{host}}/api/conta/recuperar-senha/codigo
+Content-Type: application/json
+
+{
+  "email": "caua@example.com"
+}
+
+### Recuperar senha: 2) definir a nova
+POST {{host}}/api/conta/recuperar-senha
+Content-Type: application/json
+
+{
+  "email": "caua@example.com",
+  "codigo": "123456",
+  "novaSenha": "NovaSenha789"
+}
+
+### Desativar conta (entrar de novo reativa)
+POST {{host}}/api/conta/desativar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "senhaAtual": "SenhaForte123"
+}
+
+### Excluir conta
+POST {{host}}/api/conta/excluir
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "codigo": "123456",
+  "senhaAtual": "SenhaForte123"
+}
+
+### Ativar backup (gera a chave na primeira vez)
+POST {{host}}/api/backup/chave
+Authorization: Bearer {{token}}
+
+### Obter chave de backup (restauração)
+GET {{host}}/api/backup/chave
+Authorization: Bearer {{token}}
+
+### Avisos ativos
+GET {{host}}/api/comunicacao/notificacoes
+Authorization: Bearer {{token}}
+
+### Enviar feedback (BUG, SUGESTAO ou OUTRO)
+POST {{host}}/api/comunicacao/feedbacks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tipo": "SUGESTAO",
+  "mensagem": "Seria ótimo ter integração com o Google Agenda."
+}
+
+### Meus feedbacks
+GET {{host}}/api/comunicacao/feedbacks
+Authorization: Bearer {{token}}
+
+### [ADM] Feedbacks pendentes
+GET {{host}}/api/admin/feedbacks?status=pendentes&pagina=1&tamanho=20
+Authorization: Bearer {{token}}
+
+### [ADM] Responder feedback
+POST {{host}}/api/admin/feedbacks/00000000-0000-0000-0000-000000000000/resposta
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "resposta": "Obrigado! Está no nosso planejamento."
+}
+
+### [ADM] Emitir aviso
+POST {{host}}/api/admin/notificacoes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "titulo": "Manutenção programada",
+  "conteudo": "O backup ficará indisponível das 2h às 3h.",
+  "dataExpiracao": "2026-12-31T23:59:00-03:00"
+}
+
+### [ADM] Encerrar aviso
+POST {{host}}/api/admin/notificacoes/00000000-0000-0000-0000-000000000000/encerrar
+Authorization: Bearer {{token}}
+
+### [ADM] Listar ADMs
+GET {{host}}/api/admin/administradores
+Authorization: Bearer {{token}}
+
+### [ADM] Promover conta a ADM
+POST {{host}}/api/admin/administradores
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "outra.pessoa@example.com"
+}
+
+### [ADM] Remover acesso de ADM
+DELETE {{host}}/api/admin/administradores/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{token}}

@@ -6,26 +6,23 @@ namespace KortexHub.Application.UseCases.Comunicacao;
 public class ListarNotificacoesAtivasUseCase
 {
     private readonly INotificacaoSistemaRepository _notificacaoSistemaRepository;
+    private readonly TimeProvider _relogio;
 
-    public ListarNotificacoesAtivasUseCase(INotificacaoSistemaRepository notificacaoSistemaRepository)
+    public ListarNotificacoesAtivasUseCase(
+        INotificacaoSistemaRepository notificacaoSistemaRepository,
+        TimeProvider relogio)
     {
         _notificacaoSistemaRepository = notificacaoSistemaRepository;
+        _relogio = relogio;
     }
 
     public async Task<IReadOnlyList<NotificacaoSistemaDto>> ExecutarAsync(
         CancellationToken cancellationToken = default)
     {
-        var agoraUtc = DateTime.UtcNow;
-        var notificacoes = await _notificacaoSistemaRepository.ListarAtivasAsync(agoraUtc, cancellationToken);
+        var notificacoes = await _notificacaoSistemaRepository.ListarAtivasAsync(
+            _relogio.GetUtcNow().UtcDateTime,
+            cancellationToken);
 
-        return notificacoes
-            .Select(n => new NotificacaoSistemaDto(
-                n.Id,
-                n.Titulo,
-                n.Conteudo,
-                n.CriadoEm,
-                n.ExpiraEm
-            ))
-            .ToList();
+        return notificacoes.Select(NotificacaoSistemaDto.De).ToList();
     }
 }

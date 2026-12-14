@@ -1,54 +1,39 @@
-﻿using System.Security.Claims;
-using KortexHub.Application.DTOs.Backup;
+﻿using KortexHub.Application.DTOs.Backup;
 using KortexHub.Application.UseCases.Backup;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KortexHub.Api.Controllers;
 
-[ApiController]
+/// <summary>Custódia da chave do backup cifrado (ADR-11). O arquivo em si vai direto do app para o Google Drive.</summary>
 [Authorize]
 [Route("api/[controller]")]
-public class BackupController : ControllerBase
+public class BackupController : ApiControllerBase
 {
-    private readonly ObterBackupMetadadosUseCase _obterBackupMetadadosUseCase;
-    private readonly RegistrarBackupMetadadosUseCase _registrarBackupMetadadosUseCase;
+    private readonly AtivarBackupUseCase _ativarBackupUseCase;
+    private readonly ObterChaveBackupUseCase _obterChaveBackupUseCase;
 
     public BackupController(
-        ObterBackupMetadadosUseCase obterBackupMetadadosUseCase,
-        RegistrarBackupMetadadosUseCase registrarBackupMetadadosUseCase)
+        AtivarBackupUseCase ativarBackupUseCase,
+        ObterChaveBackupUseCase obterChaveBackupUseCase)
     {
-        _obterBackupMetadadosUseCase = obterBackupMetadadosUseCase;
-        _registrarBackupMetadadosUseCase = registrarBackupMetadadosUseCase;
+        _ativarBackupUseCase = ativarBackupUseCase;
+        _obterChaveBackupUseCase = obterChaveBackupUseCase;
     }
 
+    /// <summary>Ativa o backup: gera a chave na primeira vez; depois, devolve sempre a mesma.</summary>
+    [HttpPost("chave")]
+    [ProducesResponseType<ChaveBackupDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Ativar(CancellationToken cancellationToken)
+    {
+        return Ok(await _ativarBackupUseCase.ExecutarAsync(UsuarioId, cancellationToken));
+    }
+
+    /// <summary>Obtém a chave para restaurar o backup (ex.: em um aparelho novo). 404 se o backup nunca foi ativado.</summary>
     [HttpGet("chave")]
+    [ProducesResponseType<ChaveBackupDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ObterChave(CancellationToken cancellationToken)
     {
-        var usuarioId = ObterUsuarioIdAutenticado();
-        if (usuarioId is null) return Unauthorized();
-
-        var metadados = await _obterBackupMetadadosUseCase.ExecutarAsync(usuarioId.Value, cancellationToken);
-        return metadados is null ? NotFound(new { mensagem = "Nenhuma chave de backup registrada." }) : Ok(metadados);
-    }
-
-    [HttpPut("chave")]
-    public async Task<IActionResult> SalvarChave(
-        [FromBody] AtualizarBackupMetadadosRequest request,
-        CancellationToken cancellationToken)
-    {
-        var usuarioId = ObterUsuarioIdAutenticado();
-        if (usuarioId is null) return Unauthorized();
-
-        var metadados = await _registrarBackupMetadadosUseCase.ExecutarAsync(usuarioId.Value, request, cancellationToken);
-        return Ok(metadados);
-    }
-
-    private Guid? ObterUsuarioIdAutenticado()
-    {
-        var valorClaim = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue("sub");
-
-        return Guid.TryParse(valorClaim, out var id) ? id : null;
+        return Ok(await _obterChaveBackupUseCase.ExecutarAsync(UsuarioId, cancellationToken));
     }
 }
