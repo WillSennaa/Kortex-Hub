@@ -1,3 +1,0 @@
-# Tratar arquivos do draw.io como binários para evitar merges automáticos que corrompem o XML
-*.drawio binary
-*.dio binary

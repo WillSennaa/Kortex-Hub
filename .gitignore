@@ -42,12 +42,8 @@ node_modules/
 .expo/
 
 # ====================================================================
-# DESIGN E MODELAGEM: Draw.io & Figma
+# DESIGN E MODELAGEM: Figma e imagens
 # ====================================================================
-# Arquivos temporários e de backup do Draw.io
-*.$*.drawio.bkp
-.*.drawio.bkp
-
 # Ignorar imagens soltas, mas PERMITIR as pastas de documentação,
 # protótipo e diagramas (atenção: o Git diferencia maiúsculas/minúsculas)
 *.png
