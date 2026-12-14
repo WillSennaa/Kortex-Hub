@@ -73,7 +73,7 @@ Abaixo está o acompanhamento de evolução do produto, organizado por épicos d
 | **PB-03** | Experiência (UI/UX) | Criar protótipo navegável no Figma, Guia de Estilos e validar usabilidade | Fluxos principais testados com usuários e ajustes aplicados no Figma. | 🔴 Alta | ✅ Concluído |
 | **PB-04** | Infra & Cloud | Configurar repositório GitHub e provisionar banco de dados no Supabase | Repositório estruturado e tabelas/autenticação criadas no Supabase. | 🔴 Alta | ✅ Concluído |
 | **PB-05** | Núcleo da API (.NET) | Estruturar projeto Backend em C# / .NET e implementar endpoints core | API rodando, conectada ao Supabase e respondendo aos fluxos do MVP. | 🔴 Alta | 🚧 Em Andamento |
-| **PB-06** | Confiabilidade API | Implementar testes unitários no Backend (`xUnit`/`NUnit`) | Regras de negócio e serviços críticos cobertos e passando no build. | 🔴 Alta | 📌 A Fazer |
+| **PB-06** | Confiabilidade API | Implementar testes unitários no Backend (`xUnit`/`NUnit`) | Regras de negócio e serviços críticos cobertos e passando no build. | 🔴 Alta | 🚧 Em Andamento |
 | **PB-07** | Persistência Offline | Implementar banco local `SQLite` no app com sistema de migrações | App cria/atualiza tabelas locais e salva dados sem depender de rede. | 🔴 Alta | 📌 A Fazer |
 | **PB-08** | Interface Mobile | Desenvolver telas e fluxos no React Native (Expo) integrados ao SQLite/API | Telas fiéis ao Figma operando com dados locais e sincronizando com API. | 🔴 Alta | 📌 A Fazer |
 | **PB-09** | Confiabilidade Mobile | Implementar testes unitários no Front-end (`Jest`/`RTL`) | Componentes principais e fluxos de estado testados e passando. | 🔴 Alta | 📌 A Fazer |
@@ -91,6 +91,7 @@ Abaixo está o acompanhamento de evolução do produto, organizado por épicos d
 * [Descrição dos Atores e Casos de Uso](Diagramas/Descricao_Casos_de_Uso.md)
 * [Diagrama de Rede (CPM) e cronograma do MVP](Diagramas/Diagrama_de_Rede.md)
 * [Protótipo e Guia de Estilos](Prototipo/)
+* [Backend: como rodar a API e lista de endpoints](Backend/README.md)
 
 ---
 
@@ -101,8 +102,6 @@ Abaixo está o acompanhamento de evolução do produto, organizado por épicos d
 *   **Backup:** Google Drive do usuário (OAuth)
 *   **Mobile (Apenas Android no MVP):** React Native com Expo (JavaScript / TypeScript), builds pelo EAS
 *   **Modelagem e Design:** Mermaid (diagramas no GitHub) / Figma
-
-⚠️ **Nota de Desenvolvimento (Git):** Os arquivos de modelagem `.drawio` estão configurados como **binários** no `.gitattributes` para evitar quebras e conflitos de merge no XML. Em caso de conflito, escolha a versão correta (`ours` ou `theirs`) diretamente via Git e reabra o arquivo no editor visual.
 
 ---
 

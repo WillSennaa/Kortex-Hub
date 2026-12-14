@@ -435,7 +435,7 @@ erDiagram
         varchar nome "100"
         varchar sobrenome "100"
         varchar email UK "150, unico por lower(email)"
-        varchar senha_hash "BCrypt ou Argon2"
+        varchar senha_hash "PBKDF2-SHA256"
         timestamptz email_verificado_em "NULL"
         varchar status "ATIVO ou INATIVO"
         varchar tipo_usuario "COMUM ou ADMIN"

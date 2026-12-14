@@ -44,11 +44,11 @@ O banco do Kortex Hub é dividido em duas partes (ADR-01):
 | nome | VARCHAR(100) | NOT NULL | Nome. |
 | sobrenome | VARCHAR(100) | NOT NULL | Sobrenome. |
 | email | VARCHAR(150) | NOT NULL, UNIQUE (`lower(email)`) | Login; único sem diferenciar maiúsculas (RN01). |
-| senha_hash | VARCHAR(255) | NOT NULL | Hash BCrypt/Argon2 gerado pela API (RN03). |
+| senha_hash | VARCHAR(255) | NOT NULL | Hash PBKDF2-HMAC-SHA256 gerado pela API, no formato `iterações.sal.hash` (RN03). |
 | email_verificado_em | TIMESTAMPTZ | NULL | Quando o e-mail foi confirmado. |
 | status | VARCHAR(20) | NOT NULL, CHECK `ATIVO`/`INATIVO` | Conta ativa ou desativada (reversível; a exclusão é definitiva — RN34). |
 | tipo_usuario | VARCHAR(20) | NOT NULL, CHECK `COMUM`/`ADMIN` | Discriminador do STI. |
-| nivel_permissao | VARCHAR(50) | NULL | Obrigatório para ADMIN, proibido para COMUM (`ck_usuarios_sti`). Único campo exclusivo de um perfil (ADR-07). |
+| nivel_permissao | VARCHAR(50) | NULL | Obrigatório para ADMIN (a API grava `GERAL`), proibido para COMUM (`ck_usuarios_sti`). Único campo exclusivo de um perfil (ADR-07). |
 | falhas_login | SMALLINT | NOT NULL, padrão 0, ≥ 0 | Senhas erradas seguidas; zera no login certo (RN35). |
 | bloqueado_ate | TIMESTAMPTZ | NULL | Login bloqueado até este instante, após 5 falhas (RN35). |
 | criado_em / atualizado_em | TIMESTAMPTZ | NOT NULL | Auditoria. |
@@ -72,7 +72,7 @@ O banco do Kortex Hub é dividido em duas partes (ADR-01):
 | id | UUID | PK | Identificador. |
 | usuario_id | UUID | FK → usuarios, CASCADE | Usuário que solicitou. |
 | finalidade | VARCHAR(30) | CHECK | `CONFIRMAR_EMAIL`, `TROCAR_EMAIL`, `TROCAR_SENHA`, `RECUPERAR_SENHA`, `EXCLUIR_CONTA`. |
-| codigo_hash | VARCHAR(255) | NOT NULL | Hash do código numérico. |
+| codigo_hash | VARCHAR(255) | NOT NULL | HMAC-SHA256 do código numérico, com segredo do servidor (RN05). |
 | novo_email | VARCHAR(150) | Obrigatório só em `TROCAR_EMAIL` | E-mail que será aplicado após a confirmação. |
 | tentativas | SMALLINT | 0 a 5 | Tentativas erradas; ao chegar em 5 o código é invalidado. |
 | criado_em / expira_em | TIMESTAMPTZ | NOT NULL | Validade sugerida: 15 minutos. |
@@ -83,7 +83,7 @@ O banco do Kortex Hub é dividido em duas partes (ADR-01):
 | Coluna | Tipo | Restrições | Descrição |
 | :--- | :--- | :--- | :--- |
 | usuario_id | UUID | PK, FK → usuarios, CASCADE | Uma chave por usuário. Apagada com a conta, o backup no Drive fica ilegível. |
-| chave_cifrada | BYTEA | NOT NULL | Chave AES-256 do usuário, cifrada pela API com a chave-mestra do servidor. |
+| chave_cifrada | BYTEA | NOT NULL | Chave AES-256 do usuário, cifrada pela API com AES-256-GCM e a chave-mestra do servidor (nonce + tag + chave; o id do usuário é o dado associado). |
 | versao | SMALLINT | NOT NULL | Permite rotação da chave. |
 | criado_em / atualizado_em | TIMESTAMPTZ | NOT NULL | Auditoria. |
 

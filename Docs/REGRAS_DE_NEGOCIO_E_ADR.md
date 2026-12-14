@@ -8,26 +8,29 @@ As Regras de Negócio definem como o sistema deve se comportar e quais restriç�
 
 * **RN01 — Unicidade de Conta:** O e-mail cadastrado deve ser único na plataforma, sem diferenciar maiúsculas de minúsculas.
 * **RN02 — Escopo do Banco em Nuvem:** O Supabase (PostgreSQL) armazena **apenas** dados de conta e autenticação, avisos globais, feedbacks e a chave de backup. Nenhum dado dos módulos (Finanças, Treinos, Tarefas e futuros) é enviado ao Supabase.
-* **RN03 — Criptografia de Senhas:** A senha jamais é gravada em texto puro; a API em C# aplica hash seguro com *salt* (BCrypt ou Argon2).
+* **RN03 — Criptografia de Senhas:** A senha jamais é gravada em texto puro; a API em C# aplica hash seguro com *salt* (PBKDF2-HMAC-SHA256 com 600 mil iterações, como recomenda a OWASP). Hashes gerados com parâmetros mais fracos são refeitos no próximo login. A senha precisa ter de 8 a 128 caracteres, com pelo menos uma letra e um número.
 * **RN04 — Sessão e Uso Offline:** O primeiro login exige internet. Depois dele, o app funciona offline e a sessão local permanece até o logout. A API emite um token de acesso JWT de curta duração e um refresh token, renovados automaticamente quando houver conexão.
-* **RN05 — Confirmação de Alteração de Credenciais:** Troca de senha, troca de e-mail e recuperação de senha exigem um código numérico enviado ao e-mail. O código é de uso único, expira em 15 minutos e é invalidado após 5 tentativas erradas.
+* **RN05 — Confirmação de Alteração de Credenciais:** Troca de senha, troca de e-mail e recuperação de senha exigem um código numérico enviado ao e-mail. O código é de uso único, expira em 15 minutos e é invalidado após 5 tentativas erradas. Pedir um código novo invalida o anterior da mesma finalidade. Na troca de e-mail, o código vai para o e-mail **novo**, o que prova que a pessoa controla o endereço; por isso ele já fica verificado. No banco fica só o HMAC-SHA256 do código, calculado com um segredo do servidor, para que um vazamento do banco não permita descobrir os códigos. A confirmação do e-mail do cadastro usa a finalidade `CONFIRMAR_EMAIL`, com as mesmas regras.
 * **RN06 — Perfis de Acesso:** O sistema diferencia Usuários Comuns de Administradores (ADMs). O ADM é um usuário completo: usa Finanças, Treinos e Tarefas normalmente, com os próprios dados locais, e além disso pode responder feedbacks, emitir avisos globais e gerenciar outros ADMs (RN41). Os dados dos módulos de cada usuário ficam no dispositivo dele e não são acessíveis ao ADM.
 * **RN41 — Área de Administração no Próprio App:** As funções de ADM ficam no mesmo app, sem instalação nem painel separado:
   * **Visibilidade:** o menu lateral mostra a seção "Administração" só quando o perfil do usuário logado é ADMIN. O perfil vem no token de acesso (JWT) emitido pela API.
   * **Segurança:** esconder o menu não é a proteção. Cada endpoint de ADM na API confere o perfil no token e responde `403 Forbidden` para usuários comuns.
   * **Conteúdo:** responder feedbacks, emitir e encerrar avisos globais e gerenciar ADMs. Tudo exige internet (RN30).
   * **Gerenciar ADMs:** um ADM promove uma conta **já existente**, pelo e-mail, a ADM, ou remove o acesso de ADM de outra conta. Não se cria conta nova: a pessoa continua com o mesmo login e os mesmos dados (ADR-07). Sempre deve existir pelo menos um ADM ativo, então o último ADM não pode remover o próprio acesso.
-  * **Primeiro ADM:** a conta do dono do projeto é promovida direto no banco (`tipo_usuario = 'ADMIN'` e `nivel_permissao`), uma única vez, na configuração inicial.
+  * **Primeiro ADM:** a conta do dono do projeto é promovida direto no banco (`tipo_usuario = 'ADMIN'` e `nivel_permissao = 'GERAL'`), uma única vez, na configuração inicial. As promoções pelo app também gravam `nivel_permissao = 'GERAL'`.
+  * **Conferência no banco:** além do perfil no token, cada ação de ADM confere no banco se a conta ainda é ADM ativo. Um ADM rebaixado perde o acesso na hora, sem esperar o token vencer.
   * **Atualização do perfil:** depois de uma promoção ou remoção, o novo perfil vale a partir da próxima renovação do token (no máximo 15 minutos, ADR-10).
 * **RN07 — Login por E-mail e Senha:** A autenticação no Kortex Hub é feita por e-mail e senha.
 * **RN35 — Proteção contra Força Bruta:** A API limita as tentativas de acesso:
   * **Por conta:** após 5 senhas erradas seguidas, a conta fica bloqueada para login por 15 minutos (`usuarios.bloqueado_ate`). O contador zera no primeiro login certo.
+  * **Códigos por conta:** no máximo 5 códigos por hora para cada finalidade. Somado às 5 tentativas por código, um ataque fica limitado a 25 palpites por hora em 1 milhão de combinações, mesmo usando vários IPs.
   * **Por endereço IP:** no máximo 10 requisições por minuto nos endpoints de login, cadastro, recuperação de senha e envio de códigos (limitador de taxa do ASP.NET Core). Excedido o limite, a API responde `429 Too Many Requests`.
-  * **Mensagens neutras:** login errado responde sempre "E-mail ou senha incorretos", e a recuperação de senha responde sempre "Se o e-mail estiver cadastrado, enviaremos um código", para não revelar quais e-mails existem.* **RN34 — Exclusão de Conta:** O usuário pode excluir a própria conta dentro do app (Configurações → Conta) ou por um link web, sem precisar reinstalar o app. A exclusão exige um código enviado ao e-mail (finalidade `EXCLUIR_CONTA`, mesmas regras da RN05) e é definitiva:
+  * **Mensagens neutras:** login errado responde sempre "E-mail ou senha incorretos", e a recuperação de senha responde sempre "Se o e-mail estiver cadastrado, enviaremos um código", para não revelar quais e-mails existem. A conta bloqueada recebe a mesma mensagem do login errado, e um e-mail inexistente leva o mesmo tempo de resposta de uma senha errada.* **RN34 — Exclusão de Conta:** O usuário pode excluir a própria conta dentro do app (Configurações → Conta) ou por um link web, sem precisar reinstalar o app. A exclusão exige um código enviado ao e-mail (finalidade `EXCLUIR_CONTA`, mesmas regras da RN05) e é definitiva:
   * **Nuvem:** o registro em `usuarios` é apagado fisicamente e o `ON DELETE CASCADE` remove refresh tokens, códigos, chave de backup e feedbacks. Avisos emitidos por um ADM excluído permanecem, sem autor.
   * **Aparelho:** o app apaga o arquivo `kortex_<usuario_id>.db` (ADR-13) e limpa o SecureStore.
   * **Google Drive:** se houver conta Google conectada, o app apaga o arquivo de backup. Mesmo que ele fique no Drive, não pode mais ser decifrado, porque a chave foi apagada junto com a conta (ADR-11).
-  * Desativar (`status = INATIVO`) continua existindo como opção reversível, separada da exclusão.
+  * Desativar (`status = INATIVO`) continua existindo como opção reversível, separada da exclusão. A desativação pede a senha atual e encerra as sessões; entrar de novo com e-mail e senha reativa a conta.
+  * O último ADM ativo não pode excluir nem desativar a própria conta (RN41).
 
 ### 1.2 Dashboard e Calendário Central
 
@@ -229,6 +232,9 @@ A senha do `kortex_api` e a connection string ficam apenas em variáveis de ambi
 * No banco fica só o hash do refresh token (`refresh_tokens`). A cada uso ele é rotacionado: o antigo é revogado e aponta para o novo.
 * Os dados locais **não** dependem do JWT. O token só é exigido nas chamadas à API. Offline, o app abre normalmente com a sessão local.
 * O logout revoga o refresh token e limpa o SecureStore.
+* O JWT usa claims curtos: `sub` (id do usuário) e `role` (`COMUM` ou `ADMIN`), que o app lê para mostrar a área de Administração (RN41).
+* Troca de senha, recuperação de senha e desativação revogam todas as sessões do usuário. A troca de senha devolve uma sessão nova para o aparelho que fez a troca.
+* Se um refresh token já rotacionado for usado de novo, a API revoga todas as sessões do usuário. A revogação na rotação é uma única instrução condicional no banco, então dois pedidos simultâneos com o mesmo token não geram duas sessões.
 
 **Consequências:**
 * **Positivas:** Uso offline ilimitado após o primeiro login. Se um refresh token for reutilizado (sinal de roubo), a API revoga toda a cadeia.
@@ -242,7 +248,9 @@ A senha do `kortex_api` e a connection string ficam apenas em variáveis de ambi
 
 **Decisão:**
 * Na primeira ativação do backup, a API gera uma chave AES-256 aleatória para o usuário. A API a cifra com uma chave-mestra do servidor (variável de ambiente) e guarda em `chaves_backup`.
-* O app recebe a chave pela API (usuário autenticado), guarda no SecureStore e a usa para cifrar e decifrar o arquivo.
+* O app recebe a chave pela API (usuário autenticado), guarda no SecureStore e a usa para cifrar e decifrar o arquivo. `POST /api/backup/chave` ativa o backup (gera a chave na primeira vez e depois devolve sempre a mesma); `GET /api/backup/chave` devolve a chave para restaurar num aparelho novo.
+* A chave do usuário é cifrada com AES-256-GCM, usando o id do usuário como dado associado: a chave cifrada de uma conta não abre se for copiada para a linha de outra.
+* As chaves-mestras ficam em `Backup:ChavesMestras:<versão>` e a atual em `Backup:VersaoChaveMestra`. Ao rotacionar, cada chave antiga é recifrada com a versão nova na próxima vez que for lida.
 * O arquivo cifrado fica no Google Drive do usuário. A chave fica no Supabase. Um sem o outro é inútil.
 
 **Consequências:**
@@ -293,7 +301,7 @@ A senha do `kortex_api` e a connection string ficam apenas em variáveis de ambi
 | :--- | :--- | :--- |
 | `Kortex.Domain` | Entidades com comportamento (ex.: `Usuario.RegistrarFalhaLogin()`, `RefreshToken.Rotacionar()`), objetos de valor (`Email`), enumerações e regras de negócio | Nada |
 | `Kortex.Application` | Casos de uso, uma classe por ação (ex.: `RealizarLogin`, `ExcluirConta`), DTOs e interfaces de saída (`IUsuarioRepositorio`, `IEnviadorEmail`, `IGeradorToken`, `IHashSenha`) | Domain |
-| `Kortex.Infrastructure` | Implementações das interfaces: EF Core + Npgsql (schema `kortex`), BCrypt/Argon2, emissão de JWT, serviço de e-mail | Application, Domain |
+| `Kortex.Infrastructure` | Implementações das interfaces: EF Core + Npgsql (schema `kortex`), hash de senha PBKDF2, emissão de JWT, custódia da chave de backup, serviço de e-mail | Application, Domain |
 | `Kortex.Api` | Controllers finos, autenticação, autorização por papel, limitador de taxa (RN35), injeção de dependência | Application, Infrastructure |
 
 Dentro de cada camada, o código é separado por contexto: **Contas** (cadastro, login, tokens, códigos, exclusão), **Feedback**, **Avisos** e **Backup** (chave).

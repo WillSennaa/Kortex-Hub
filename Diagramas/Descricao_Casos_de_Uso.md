@@ -45,7 +45,7 @@ Ator abstrato (generalização) que reúne o que é comum a todas as pessoas que
 **Atributos (tabela `usuarios` no Supabase):**
 - Nome e sobrenome;
 - E-mail (único, usado como login);
-- Senha (gravada apenas como hash BCrypt ou Argon2);
+- Senha (gravada apenas como hash PBKDF2-SHA256);
 - Status da conta (ativa ou inativa);
 - Perfil (`tipo_usuario`: COMUM ou ADMIN);
 - Controle de tentativas de login (`falhas_login`, `bloqueado_ate`).
@@ -161,7 +161,7 @@ Permite que o usuário entre no app com e-mail e senha.
 
 **Fluxos Alternativos:**
 - A1. Credenciais inválidas: o sistema responde "E-mail ou senha incorretos", sem dizer qual dos dois (RN35).
-- A2. Conta bloqueada por tentativas: o sistema informa que o login está bloqueado por 15 minutos (RN35).
+- A2. Conta bloqueada por tentativas: o sistema responde a mesma mensagem neutra do A1, para não revelar que a conta existe; o login volta a funcionar após 15 minutos (RN35).
 - A3. Já houve login no aparelho e não há internet: o app abre direto com a sessão local (RN04).
 
 **Regras de negócio:**
@@ -219,7 +219,7 @@ Permite consultar e alterar nome, sobrenome, e-mail e senha.
 
 **Fluxos Alternativos:**
 - A1. Novo e-mail já cadastrado: o sistema informa e não altera.
-- A2. Desativar conta: o usuário pode desativar a conta (status INATIVO), o que é reversível e diferente de excluir.
+- A2. Desativar conta: o usuário confirma a senha e desativa a conta (status INATIVO); as sessões são encerradas. É reversível e diferente de excluir: entrar de novo com e-mail e senha reativa a conta (RN34).
 
 **Regras de negócio:**
 - Troca de e-mail ou de senha exige código de uso único, válido por 15 minutos e invalidado após 5 tentativas erradas (RN05).
