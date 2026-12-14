@@ -7,7 +7,7 @@ O banco do Kortex Hub é dividido em duas partes (ADR-01):
 | ☁️ Nuvem | Supabase (PostgreSQL) | Conta, autenticação, avisos globais, feedbacks e chave de backup | [`supabase_nuvem.sql`](supabase_nuvem.sql) |
 | 📱 Local | SQLite (no dispositivo, um arquivo por usuário) | Todos os dados dos módulos (Finanças, Treinos, Tarefas) | Migrações: [`001_inicial.sql`](001_inicial.sql) (schema) e [`002_dados_padrao.sql`](002_dados_padrao.sql) (dados padrão) |
 
-> Os arquivos `.sql` são a **fonte da verdade**. Este documento explica o significado de cada tabela e coluna. Os diagramas ficam em [Diagramas](../../Diagramas/README.md).
+> Os arquivos `.sql` são a **fonte da verdade**. Este documento explica o significado de cada tabela e coluna. Os diagramas ficam em [Diagramas](../../Diagramas/Classes_e_DER/README.md).
 
 ### Convenções gerais
 

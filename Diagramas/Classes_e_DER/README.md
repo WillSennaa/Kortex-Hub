@@ -1,87 +1,18 @@
-# 📐 Diagramas — Kortex Hub
+# 📐 Diagrama de Classes e DER — Kortex Hub
 
-Diagramas em [Mermaid](https://mermaid.js.org/), renderizados pelo próprio GitHub. São a versão oficial e acompanham os scripts em [`Docs/Dicionario Dados e DDL`](../Docs/Dicionario%20Dados%20e%20DDL/README.md); os arquivos `.drawio` e `.png` desta pasta ficam como histórico da v2.
+Diagramas em [Mermaid](https://mermaid.js.org/), renderizados pelo próprio GitHub, que acompanham os scripts em [`Docs/Dicionario_Dados_e_DDL`](../../Docs/Dicionario_Dados_e_DDL/README.md).
 
-**Sumário:** [Casos de uso](#1-casos-de-uso) · [Classes](#2-diagrama-de-classes) · [DER](#3-der--modelo-entidade-relacionamento)
+**Sumário:** [Classes](#1-diagrama-de-classes) · [DER](#2-der--modelo-entidade-relacionamento)
 
-**Documentos relacionados:** [Descrição dos Atores e Casos de Uso](Descricao_Casos_de_Uso.md) · [Diagrama de Rede (CPM)](Diagrama_de_Rede.md)
-
----
-
-## 1. Casos de Uso
-
-> O Mermaid não tem diagrama de casos de uso UML. A representação abaixo usa um fluxograma: atores são retângulos, casos de uso são elipses dentro da fronteira do sistema, e a herança entre atores aparece como seta tracejada `herda`.
-
-```mermaid
-flowchart LR
-    Base["👤 Usuário Base"]
-    Comum["👤 Usuário Comum"]
-    ADM["👤 ADM"]
-    Comum -. herda .-> Base
-    ADM -. herda .-> Base
-
-    subgraph SIS["Sistema Kortex Hub"]
-        UC01(["Realizar Cadastro"])
-        UC02(["Realizar Login"])
-        UC03(["Recuperar Senha"])
-        UC04(["Editar Dados da Conta"])
-        UC05(["Excluir Conta"])
-        UC06(["Visualizar Dashboard"])
-        UC07(["Gerir Finanças"])
-        UC08(["Gerir Treinos"])
-        UC09(["Gerir Tarefas"])
-        UC10(["Configurar"])
-        UC11(["Fazer Backup na Conta Google"])
-        UC12(["Relatar Problema ou Feedback"])
-        UC13(["Visualizar Avisos"])
-        UC14(["Responder Feedback"])
-        UC15(["Emitir Avisos Globais"])
-        UC16(["Gerenciar ADMs"])
-        UC17(["Compartilhar Rotina"])
-        INC1(["Validar Credenciais"])
-        INC2(["Confirmar Código por E-mail"])
-        INC3(["Acompanhar Progresso Diário"])
-        INC4(["Verificar Perfil de ADM"])
-    end
-
-    Comum --- UC01
-    Base --- UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11 & UC12 & UC13 & UC17
-    ADM --- UC14 & UC15 & UC16
-
-    UC02 -. "«include»" .-> INC1
-    UC14 -. "«include»" .-> INC4
-    UC15 -. "«include»" .-> INC4
-    UC16 -. "«include»" .-> INC4
-    UC01 -. "«include»" .-> INC2
-    UC03 -. "«include»" .-> INC2
-    UC04 -. "«include»" .-> INC2
-    UC05 -. "«include»" .-> INC2
-    UC06 -. "«include»" .-> INC3
-```
-
-A descrição completa de cada ator e caso de uso (resumo, pré-condição, fluxo principal, fluxos alternativos, regras e pós-condição) está em [Descrição dos Atores e Casos de Uso](Descricao_Casos_de_Uso.md).
-
-| Caso de uso | Requisito | Regras |
-| :--- | :--- | :--- |
-| Realizar Cadastro, Editar Dados da Conta, Excluir Conta | RF01 | RN01, RN05, RN34 |
-| Realizar Login, Recuperar Senha, Validar Credenciais | RF02 | RN03, RN04, RN05, RN07 |
-| Visualizar Dashboard, Acompanhar Progresso Diário | RF03, RF04 | RN08, RN09, RN29 |
-| Gerir Finanças | RF05, RF06 | RN10–RN18, RN36–RN38 |
-| Gerir Treinos | RF07, RF08 | RN19–RN25 |
-| Compartilhar Rotina | RF13 | RN39 |
-| Gerir Tarefas | RF09, RF10 | RN26–RN29 |
-| Fazer Backup na Conta Google | RF11 | RN31, RN32 |
-| Relatar Problema ou Feedback, Visualizar Avisos | RF12 | RN30 |
-| Responder Feedback, Emitir Avisos Globais, Gerenciar ADMs, Verificar Perfil de ADM | RF01, RF12 | RN06, RN41 (Área de Administração no próprio app) |
-| Configurar | RNF05 | RN40 (tema claro/escuro) e preferências do app (`configuracoes`) |
+**Documentos relacionados:** [Casos de Uso](../Casos_de_Uso/README.md) · [Diagrama de Rede (CPM)](../Diagrama_de_Rede/README.md)
 
 ---
 
-## 2. Diagrama de Classes
+## 1. Diagrama de Classes
 
 Classes da nuvem ficam na Web API (C#). Classes dos módulos ficam no app; cada usuário tem o próprio banco local (ADR-13), então elas não têm `usuarioId`. Valores em centavos (`long`) e gramas (`int`) — ADR-08. `Date` = data local, `DateTime` = instante UTC, `Time` = hora local — ADR-12.
 
-### 2.1 Nuvem — Web API C#
+### 1.1 Nuvem — Web API C#
 
 ```mermaid
 classDiagram
@@ -167,7 +98,7 @@ classDiagram
     Administrador "0..1" --> "0..*" NotificacaoSistema : emite
 ```
 
-### 2.2 App — Finanças
+### 1.2 App — Finanças
 
 ```mermaid
 classDiagram
@@ -249,7 +180,7 @@ classDiagram
     CategoriaFinanceira "1" <-- "0..*" Recorrencia
 ```
 
-### 2.3 App — Treinos
+### 1.3 App — Treinos
 
 ```mermaid
 classDiagram
@@ -316,7 +247,7 @@ classDiagram
     SerieRealizada "0..*" --> "1" Exercicio
 ```
 
-### 2.4 App — Tarefas
+### 1.4 App — Tarefas
 
 ```mermaid
 classDiagram
@@ -345,7 +276,7 @@ classDiagram
     PastaTarefa "1" o-- "0..*" Tarefa
 ```
 
-### 2.5 Enumerações
+### 1.5 Enumerações
 
 ```mermaid
 classDiagram
@@ -414,11 +345,11 @@ classDiagram
 
 ---
 
-## 3. DER — Modelo Entidade-Relacionamento
+## 2. DER — Modelo Entidade-Relacionamento
 
 Convenções: PK = UUID v4 (ADR-04) · dinheiro em centavos e peso em gramas (ADR-08) · data local, hora local e instante UTC (ADR-12) · `criado_em` / `atualizado_em` / `excluido_em` = auditoria e soft delete (ADR-09) · um arquivo SQLite por usuário, sem `usuario_id` nas tabelas locais (ADR-13). Os comentários entre aspas resumem as restrições; o detalhe está no dicionário de dados.
 
-### 3.1 Nuvem — Supabase (PostgreSQL) · schema privado `kortex`, acesso só pelo papel `kortex_api` (ADR-05)
+### 2.1 Nuvem — Supabase (PostgreSQL) · schema privado `kortex`, acesso só pelo papel `kortex_api` (ADR-05)
 
 ```mermaid
 erDiagram
@@ -493,7 +424,7 @@ erDiagram
     }
 ```
 
-### 3.2 Local — Finanças (SQLite)
+### 2.2 Local — Finanças (SQLite)
 
 ```mermaid
 erDiagram
@@ -609,7 +540,7 @@ erDiagram
 
 **Visão `vw_saldo_contas`:** saldo = saldo inicial + receitas efetivadas − despesas efetivadas + transferências recebidas − enviadas (RN13).
 
-### 3.3 Local — Treinos (SQLite)
+### 2.3 Local — Treinos (SQLite)
 
 ```mermaid
 erDiagram
@@ -702,7 +633,7 @@ erDiagram
 
 **Visão `vw_recordes_exercicios`:** recordes de carga, volume e repetições por exercício (RN24).
 
-### 3.4 Local — Tarefas e Geral (SQLite)
+### 2.4 Local — Tarefas e Geral (SQLite)
 
 ```mermaid
 erDiagram

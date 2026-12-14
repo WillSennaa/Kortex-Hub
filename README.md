@@ -71,7 +71,7 @@ Abaixo está o acompanhamento de evolução do produto, organizado por épicos d
 | **PB-01** | Validação & Escopo | Validar público-alvo, requisitos (RF/RNF) e regras de qualidade (DoR/DoD) | Documento de requisitos e DoR/DoD finalizados no GitHub. | 🔴 Alta | ✅ Concluído |
 | **PB-02** | Arquitetura & Dados | Modelar Casos de Uso, Diagrama de Classes e DER (3FN) | Diagramas validados e script DDL pronto para criação do banco. | 🔴 Alta | ✅ Concluído |
 | **PB-03** | Experiência (UI/UX) | Criar protótipo navegável no Figma, Guia de Estilos e validar usabilidade | Fluxos principais testados com usuários e ajustes aplicados no Figma. | 🔴 Alta | ✅ Concluído |
-| **PB-04** | Infra & Cloud | Configurar repositório GitHub e provisionar banco de dados no Supabase | Repositório estruturado e tabelas/autenticação criadas no Supabase. | 🔴 Alta | ✅ Concluído |
+| **PB-04** | Infra & Cloud | Configurar repositório GitHub e provisionar banco de dados no Supabase | Repositório estruturado e tabelas de conta e autenticação criadas no Supabase (schema `kortex`), acessadas só pela API. | 🔴 Alta | ✅ Concluído |
 | **PB-05** | Núcleo da API (.NET) | Estruturar projeto Backend em C# / .NET e implementar endpoints core | API rodando, conectada ao Supabase e respondendo aos fluxos do MVP. | 🔴 Alta | 🚧 Em Andamento |
 | **PB-06** | Confiabilidade API | Implementar testes unitários no Backend (`xUnit`/`NUnit`) | Regras de negócio e serviços críticos cobertos e passando no build. | 🔴 Alta | 🚧 Em Andamento |
 | **PB-07** | Persistência Offline | Implementar banco local `SQLite` no app com sistema de migrações | App cria/atualiza tabelas locais e salva dados sem depender de rede. | 🔴 Alta | 📌 A Fazer |
@@ -84,13 +84,15 @@ Abaixo está o acompanhamento de evolução do produto, organizado por épicos d
 
 #### 📚 Documentação
 
-* [Requisitos detalhados](Docs/README.md)
-* [Regras de Negócio e ADRs](Docs/REGRAS_DE_NEGOCIO_E_ADR.md)
-* [Dicionário de Dados e DDL](Docs/Dicionario%20Dados%20e%20DDL/README.md)
-* [Diagramas (Mermaid)](Diagramas/README.md): [Casos de Uso](Diagramas/README.md#1-casos-de-uso) · [Classes](Diagramas/README.md#2-diagrama-de-classes) · [DER](Diagramas/README.md#3-der--modelo-entidade-relacionamento)
-* [Descrição dos Atores e Casos de Uso](Diagramas/Descricao_Casos_de_Uso.md)
-* [Diagrama de Rede (CPM) e cronograma do MVP](Diagramas/Diagrama_de_Rede.md)
-* [Protótipo e Guia de Estilos](Prototipo/)
+* [Requisitos detalhados](Docs/Requisitos/README.md)
+* [Regras de Negócio e ADRs](Docs/Regras_de_Negocio_e_ADR/README.md)
+* [Dicionário de Dados e DDL](Docs/Dicionario_Dados_e_DDL/README.md)
+* [Pesquisa com o público-alvo](Docs/Pesquisa/README.md)
+* [Teste de Usabilidade: roteiro e resultados](Docs/Teste_de_Usabilidade/README.md)
+* [Casos de Uso: diagrama e descrição dos atores e casos](Diagramas/Casos_de_Uso/README.md)
+* [Diagrama de Classes e DER (Mermaid)](Diagramas/Classes_e_DER/README.md): [Classes](Diagramas/Classes_e_DER/README.md#1-diagrama-de-classes) · [DER](Diagramas/Classes_e_DER/README.md#2-der--modelo-entidade-relacionamento)
+* [Diagrama de Rede (CPM) e cronograma do MVP](Diagramas/Diagrama_de_Rede/README.md)
+* [Protótipo e Guia de Estilos](Prototipo/README.md)
 * [Backend: como rodar a API e lista de endpoints](Backend/README.md)
 
 ---

@@ -1,4 +1,4 @@
-# 📱 Roteiro de Teste de Usabilidade — Kortex Hub
+# 📱 Teste de Usabilidade — Kortex Hub
 
 **Status:** Concluído
 

@@ -1,8 +1,12 @@
-# 📝 Descrição dos Atores e Casos de Uso — Kortex Hub
+# 📝 Casos de Uso — Kortex Hub
 
-Complementa o [diagrama de casos de uso](README.md#1-casos-de-uso). Os números entre parênteses remetem aos requisitos (RF/RNF), às regras de negócio (RN) e às decisões de arquitetura (ADR) da [documentação](../Docs/REGRAS_DE_NEGOCIO_E_ADR.md).
+Diagrama de casos de uso e descrição de cada ator e caso de uso. Os números entre parênteses remetem aos requisitos (RF/RNF), às regras de negócio (RN) e às decisões de arquitetura (ADR) da [documentação](../../Docs/Regras_de_Negocio_e_ADR/README.md).
+
+**Documentos relacionados:** [Diagrama de Classes e DER](../Classes_e_DER/README.md) · [Diagrama de Rede (CPM)](../Diagrama_de_Rede/README.md)
 
 ## Sumário
+
+**Diagrama:** [Diagrama de casos de uso](#diagrama-de-casos-de-uso)
 
 **Atores:** [Usuário Base](#usuário-base) · [Usuário Comum](#usuário-comum) · [ADM](#adm)
 
@@ -31,6 +35,75 @@ Complementa o [diagrama de casos de uso](README.md#1-casos-de-uso). Os números 
 | INC2 | [Confirmar Código por E-mail](#inc2--confirmar-código-por-e-mail) | (incluído) | RF01, RF02 |
 | INC3 | [Acompanhar Progresso Diário](#inc3--acompanhar-progresso-diário) | (incluído) | RF10 |
 | INC4 | [Verificar Perfil de ADM](#inc4--verificar-perfil-de-adm) | (incluído) | RF12 |
+
+---
+
+## Diagrama de Casos de Uso
+
+> O Mermaid não tem diagrama de casos de uso UML. A representação abaixo usa um fluxograma: atores são retângulos, casos de uso são elipses dentro da fronteira do sistema, e a herança entre atores aparece como seta tracejada `herda`.
+
+```mermaid
+flowchart LR
+    Base["👤 Usuário Base"]
+    Comum["👤 Usuário Comum"]
+    ADM["👤 ADM"]
+    Comum -. herda .-> Base
+    ADM -. herda .-> Base
+
+    subgraph SIS["Sistema Kortex Hub"]
+        UC01(["Realizar Cadastro"])
+        UC02(["Realizar Login"])
+        UC03(["Recuperar Senha"])
+        UC04(["Editar Dados da Conta"])
+        UC05(["Excluir Conta"])
+        UC06(["Visualizar Dashboard"])
+        UC07(["Gerir Finanças"])
+        UC08(["Gerir Treinos"])
+        UC09(["Gerir Tarefas"])
+        UC10(["Configurar"])
+        UC11(["Fazer Backup na Conta Google"])
+        UC12(["Relatar Problema ou Feedback"])
+        UC13(["Visualizar Avisos"])
+        UC14(["Responder Feedback"])
+        UC15(["Emitir Avisos Globais"])
+        UC16(["Gerenciar ADMs"])
+        UC17(["Compartilhar Rotina"])
+        INC1(["Validar Credenciais"])
+        INC2(["Confirmar Código por E-mail"])
+        INC3(["Acompanhar Progresso Diário"])
+        INC4(["Verificar Perfil de ADM"])
+    end
+
+    Comum --- UC01
+    Base --- UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11 & UC12 & UC13 & UC17
+    ADM --- UC14 & UC15 & UC16
+
+    UC02 -. "«include»" .-> INC1
+    UC14 -. "«include»" .-> INC4
+    UC15 -. "«include»" .-> INC4
+    UC16 -. "«include»" .-> INC4
+    UC01 -. "«include»" .-> INC2
+    UC03 -. "«include»" .-> INC2
+    UC04 -. "«include»" .-> INC2
+    UC05 -. "«include»" .-> INC2
+    UC06 -. "«include»" .-> INC3
+```
+
+A descrição completa de cada ator e caso de uso (resumo, pré-condição, fluxo principal, fluxos alternativos, regras e pós-condição) está nas seções [Atores](#atores) e [Casos de uso](#casos-de-uso), logo abaixo.
+
+| Caso de uso | Requisito | Regras |
+| :--- | :--- | :--- |
+| Realizar Cadastro, Editar Dados da Conta, Excluir Conta | RF01 | RN01, RN05, RN34 |
+| Realizar Login, Recuperar Senha, Validar Credenciais | RF02 | RN03, RN04, RN05, RN07 |
+| Visualizar Dashboard, Acompanhar Progresso Diário | RF03, RF04 | RN08, RN09, RN29 |
+| Gerir Finanças | RF05, RF06 | RN10–RN18, RN36–RN38 |
+| Gerir Treinos | RF07, RF08 | RN19–RN25 |
+| Compartilhar Rotina | RF13 | RN39 |
+| Gerir Tarefas | RF09, RF10 | RN26–RN29 |
+| Fazer Backup na Conta Google | RF11 | RN31, RN32 |
+| Relatar Problema ou Feedback, Visualizar Avisos | RF12 | RN30 |
+| Responder Feedback, Emitir Avisos Globais, Gerenciar ADMs, Verificar Perfil de ADM | RF01, RF12 | RN06, RN41 (Área de Administração no próprio app) |
+| Configurar | RNF05 | RN40 (tema claro/escuro) e preferências do app (`configuracoes`) |
 
 ---
 

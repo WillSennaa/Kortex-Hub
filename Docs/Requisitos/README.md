@@ -1,12 +1,6 @@
-# 📄 Documentação do Kortex Hub
+# 🎯 Requisitos Detalhados — Kortex Hub
 
-| Documento | Conteúdo |
-| :--- | :--- |
-| Este arquivo | Requisitos funcionais e não funcionais detalhados |
-| [Regras de Negócio e ADRs](REGRAS_DE_NEGOCIO_E_ADR.md) | RN01–RN41 e decisões de arquitetura ADR-01–ADR-15 |
-| [Dicionário de Dados e DDL](Dicionario%20Dados%20e%20DDL/README.md) | Tabelas, colunas e scripts SQL (Supabase e SQLite) |
-| [Pesquisa](Pesquisa/README.md) | Pesquisa de validação com o público-alvo |
-| [Teste de Usabilidade](Teste%20de%20Usabilidade/README.md) | Roteiro do teste do protótipo |
+Detalhamento dos requisitos resumidos no [README principal](../../README.md). As regras de negócio (RN) e as decisões de arquitetura (ADR) citadas estão em [Regras de Negócio e ADRs](../Regras_de_Negocio_e_ADR/README.md).
 
 ---
 
@@ -40,5 +34,5 @@
 * **RNF03 - Arquitetura de Software:** A infraestrutura é híbrida: Web API em C# (ASP.NET Core) para conta e autenticação e banco local para os módulos.
   * **API:** Clean Architecture com Programação Orientada a Objetos, dividida nas camadas Domain, Application, Infrastructure e Api, com as dependências apontando sempre para o domínio (ADR-14).
   * **App:** React Native com Expo (ADR-15), organizado por módulo (Finanças, Treinos, Tarefas, Conta). Cada módulo tem pasta, tabelas e telas próprias, e as regras de negócio ficam fora das telas, para permitir novos módulos no futuro.
-* **RNF05 - Temas Claro e Escuro:** O app oferece tema claro e escuro, definidos no Guia de Estilos do Figma com os mesmos tokens de cor (fundo, superfície, texto, ação, status). Na primeira abertura, o app segue o tema do sistema Android; depois, vale a escolha do usuário em Configurações → Modo Noturno (`configuracoes.modo_noturno`, RN40).
 * **RNF04 - Persistência Local (Offline-First):** Os dados dos módulos ficam em SQLite no dispositivo, um arquivo por usuário (ADR-13), e funcionam 100% offline (RN30). Datas seguem a regra de fuso do ADR-12. Todas as entidades usam UUID v4 como chave primária (ADR-04), valores monetários e de peso são inteiros (ADR-08) e o schema evolui por migrações versionadas (ADR-09).
+* **RNF05 - Temas Claro e Escuro:** O app oferece tema claro e escuro, definidos no Guia de Estilos do Figma com os mesmos tokens de cor (fundo, superfície, texto, ação, status). Na primeira abertura, o app segue o tema do sistema Android; depois, vale a escolha do usuário em Configurações → Modo Noturno (`configuracoes.modo_noturno`, RN40).
