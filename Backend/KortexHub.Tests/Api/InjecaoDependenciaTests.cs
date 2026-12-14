@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using KortexHub.Api.Controllers;
+using KortexHub.Application;
 using KortexHub.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -61,6 +62,7 @@ public class InjecaoDependenciaTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<IConfiguration>(configuracao);
+        services.AddApplication();
         services.AddInfrastructure(configuracao);
 
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

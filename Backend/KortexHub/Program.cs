@@ -1,5 +1,6 @@
 using KortexHub.Api.Configuracao;
 using KortexHub.Api.Middleware;
+using KortexHub.Application;
 using KortexHub.Infrastructure;
 using KortexHub.Infrastructure.Configuracao;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -39,8 +40,11 @@ builder.Services.AddOpenApi(options =>
 });
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+// Exigido pelo app.UseExceptionHandler() sem parâmetros. As respostas de erro continuam
+// no formato { "mensagem" } do GlobalExceptionHandler.
 builder.Services.AddProblemDetails();
 
+builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, exibirCodigosNoLog: builder.Environment.IsDevelopment());
 
 var jwtConfiguracao = JwtConfiguracao.Carregar(builder.Configuration);
@@ -52,6 +56,31 @@ builder.Services
         // Mantém os nomes curtos ("sub", "role") que a API emite e o app lê.
         options.MapInboundClaims = false;
         options.TokenValidationParameters = jwtConfiguracao.ParametrosValidacao();
+
+        // Sem estes eventos, o 401 (sem token ou token vencido) e o 403 (perfil COMUM numa rota de ADM)
+        // saem com o corpo vazio. Assim seguem o mesmo formato do resto da API: { "mensagem": "..." }.
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async contexto =>
+            {
+                contexto.HandleResponse();
+                if (contexto.Response.HasStarted)
+                {
+                    return;
+                }
+
+                contexto.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                contexto.Response.Headers.WWWAuthenticate = "Bearer";
+                await contexto.Response.WriteAsJsonAsync(
+                    new { mensagem = "Sessão inválida ou expirada. Entre novamente." });
+            },
+            OnForbidden = async contexto =>
+            {
+                contexto.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await contexto.Response.WriteAsJsonAsync(
+                    new { mensagem = "Você não tem permissão para acessar este recurso." });
+            }
+        };
     });
 
 builder.Services.AddAuthorization();

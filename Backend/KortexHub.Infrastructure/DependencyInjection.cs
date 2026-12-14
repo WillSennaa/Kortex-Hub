@@ -1,10 +1,4 @@
 ﻿using KortexHub.Application.Interfaces.Services;
-using KortexHub.Application.Services;
-using KortexHub.Application.UseCases.Admin;
-using KortexHub.Application.UseCases.Auth;
-using KortexHub.Application.UseCases.Backup;
-using KortexHub.Application.UseCases.Comunicacao;
-using KortexHub.Application.UseCases.Conta;
 using KortexHub.Domain.Interfaces.Repositories;
 using KortexHub.Infrastructure.Configuracao;
 using KortexHub.Infrastructure.Data;
@@ -42,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IEmailSender>(sp =>
             new EmailSender(sp.GetRequiredService<ILogger<EmailSender>>(), exibirCodigosNoLog));
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         // Repositórios
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
@@ -50,54 +45,6 @@ public static class DependencyInjection
         services.AddScoped<IChaveBackupRepository, ChaveBackupRepository>();
         services.AddScoped<IFeedbackRepository, FeedbackRepository>();
         services.AddScoped<INotificacaoSistemaRepository, NotificacaoSistemaRepository>();
-
-        services.AddApplication();
-        return services;
-    }
-
-    /// <summary>
-    /// Serviços e use cases da camada Application. Todo use case novo entra aqui; o teste
-    /// InjecaoDependenciaTests falha se algum controller pedir algo não registrado.
-    /// </summary>
-    private static IServiceCollection AddApplication(this IServiceCollection services)
-    {
-        // Serviços compartilhados
-        services.AddScoped<EmissorSessao>();
-        services.AddScoped<VerificadorCodigo>();
-        services.AddScoped<VerificadorAdmin>();
-
-        // UseCases - Auth
-        services.AddScoped<RegistrarUsuarioUseCase>();
-        services.AddScoped<LoginUseCase>();
-        services.AddScoped<RefreshTokenUseCase>();
-        services.AddScoped<LogoutUseCase>();
-
-        // UseCases - Conta
-        services.AddScoped<SolicitarCodigoVerificacaoUseCase>();
-        services.AddScoped<ConfirmarEmailUseCase>();
-        services.AddScoped<AlterarSenhaUseCase>();
-        services.AddScoped<AlterarEmailUseCase>();
-        services.AddScoped<RecuperarSenhaUseCase>();
-        services.AddScoped<DesativarContaUseCase>();
-        services.AddScoped<ExcluirContaUseCase>();
-
-        // UseCases - Backup
-        services.AddScoped<AtivarBackupUseCase>();
-        services.AddScoped<ObterChaveBackupUseCase>();
-
-        // UseCases - Comunicação
-        services.AddScoped<CriarFeedbackUseCase>();
-        services.AddScoped<ListarMeusFeedbacksUseCase>();
-        services.AddScoped<ListarNotificacoesAtivasUseCase>();
-        services.AddScoped<ListarFeedbacksUseCase>();
-        services.AddScoped<ResponderFeedbackUseCase>();
-        services.AddScoped<CriarNotificacaoUseCase>();
-        services.AddScoped<EncerrarNotificacaoUseCase>();
-
-        // UseCases - Admin
-        services.AddScoped<ListarAdministradoresUseCase>();
-        services.AddScoped<PromoverAdminUseCase>();
-        services.AddScoped<RemoverAdminUseCase>();
 
         return services;
     }
