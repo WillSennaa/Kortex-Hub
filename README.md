@@ -22,33 +22,35 @@ Antes do desenvolvimento, foi aplicada uma pesquisa exploratória com **13 pesso
 
 O escopo do projeto foi desenhado focando em um MVP (Mínimo Produto Viável) robusto, refinado com base nos feedbacks qualitativos da pesquisa (como a necessidade de um calendário e atalhos rápidos de inserção).
 
+A descrição completa de cada requisito está em [Requisitos](Docs/Requisitos/README.md).
+
 ### Requisitos Funcionais
 
-| ID | Requisito | Descrição |
-| :--- | :--- | :--- |
-| **RF01** | Gerir Usuários | Cadastrar, consultar, atualizar, desativar e excluir contas de usuários (exclusão pelo app ou por link web). |
-| **RF02** | Autenticar Acesso | Validar a entrada de usuários somente via e-mail e senha, com suporte a recuperação de credenciais e uso offline após o primeiro login. |
-| **RF03** | Visualizar Central | Apresentar uma tela inicial (Dashboard) com visualização em formato de calendário ou linha do tempo. |
-| **RF04** | Centralizar Dados | Exibir de forma unificada no Dashboard as tarefas do dia, treinos agendados e o resumo financeiro atual. |
-| **RF05** | Gerir Finanças | Cadastrar contas/carteiras, registrar receitas e despesas (pendentes ou efetivadas) com valor, data, descrição e forma de pagamento, parcelar despesas, repetir despesas periodicamente e transferir valores entre contas. |
-| **RF06** | Categorizar Transações | Vincular despesas e receitas a categorias e subcategorias, com ícone e cor, e a tags livres, para melhor organização. |
-| **RF07** | Gerir Rotinas de Treino | Estruturar rotinas por divisões customizáveis (Ex: Treino A, Treino B), agendadas por dia da semana e agrupadas em pastas. |
-| **RF08** | Registrar Treinos e Exercícios | Executar treinos registrando cada série (carga e repetições), com histórico, recordes e evolução do peso corporal. |
-| **RF09** | Gerir Tarefas (To-Do) | Criar tarefas com título, descrição, prazo e prioridade, organizadas em pastas. |
-| **RF10** | Concluir Atividades | Permitir a marcação visual e o arquivamento de tarefas concluídas pelo usuário, com progresso diário. |
-| **RF11** | Backup na Conta Google | Conectar uma conta Google para salvar e restaurar um backup cifrado dos dados de todos os módulos no Google Drive. |
-| **RF12** | Comunicar com a Plataforma | Enviar feedbacks e visualizar avisos globais; ADMs respondem feedbacks, emitem avisos e gerenciam ADMs numa área de administração do próprio app, visível só para eles. |
-| **RF13** | Compartilhar Rotina | Compartilhar uma rotina de treino com amigos como texto ou imagem, pelo menu de compartilhamento do Android, com link para baixar o app. |
+| ID | Requisito |
+| :--- | :--- |
+| **RF01** | Gerir Usuários |
+| **RF02** | Autenticar Acesso |
+| **RF03** | Visualizar Central |
+| **RF04** | Centralizar Dados |
+| **RF05** | Gerir Finanças |
+| **RF06** | Categorizar Transações |
+| **RF07** | Gerir Rotinas de Treino |
+| **RF08** | Registrar Treinos e Exercícios |
+| **RF09** | Gerir Tarefas (To-Do) |
+| **RF10** | Concluir Atividades |
+| **RF11** | Backup na Conta Google |
+| **RF12** | Comunicar com a Plataforma |
+| **RF13** | Compartilhar Rotina |
 
 ### Requisitos Não-Funcionais
 
-| ID | Requisito | Descrição |
-| :--- | :--- | :--- |
-| **RNF01** | Desempenho de Interface | Registro rápido em sequência curta (conta principal e data de hoje já preenchidas; o usuário informa valor e categoria e salva); abrir o app em até 2 segundos; trocar de tela em até 300 ms, num Android intermediário. |
-| **RNF02** | Segurança de Dados | O sistema deve aplicar hash às senhas dos usuários, limitar tentativas de login, bloquear o acesso público ao banco em nuvem e cifrar os backups, garantindo que dados sensíveis não sejam expostos (LGPD). |
-| **RNF03** | Arquitetura de Software | API em C# com Clean Architecture (camadas Domain, Application, Infrastructure e Api) e Programação Orientada a Objetos; app organizado por módulo (Finanças, Treinos, Tarefas, Conta), com as regras de negócio separadas das telas. |
-| **RNF04** | Persistência Local | O app deve armazenar os dados dos módulos localmente (SQLite) para garantir consultas e funcionamento estável mesmo offline. |
-| **RNF05** | Temas Claro e Escuro | O app oferece tema claro e escuro; na primeira abertura segue o tema do sistema e depois respeita a escolha do usuário em Configurações. |
+| ID | Requisito |
+| :--- | :--- |
+| **RNF01** | Desempenho de Interface |
+| **RNF02** | Segurança de Dados |
+| **RNF03** | Arquitetura de Software |
+| **RNF04** | Persistência Local |
+| **RNF05** | Temas Claro e Escuro |
 
 ---
 
@@ -73,7 +75,7 @@ Abaixo está o acompanhamento de evolução do produto, organizado por épicos d
 | **PB-03** | Experiência (UI/UX) | Criar protótipo navegável no Figma, Guia de Estilos e validar usabilidade | Fluxos principais testados com usuários e ajustes aplicados no Figma. | 🔴 Alta | ✅ Concluído |
 | **PB-04** | Infra & Cloud | Configurar repositório GitHub e provisionar banco de dados no Supabase | Repositório estruturado e tabelas de conta e autenticação criadas no Supabase (schema `kortex`), acessadas só pela API. | 🔴 Alta | ✅ Concluído |
 | **PB-05** | Núcleo da API (.NET) | Estruturar projeto Backend em C# / .NET e implementar endpoints core | API rodando, conectada ao Supabase e respondendo aos fluxos do MVP. | 🔴 Alta | 🚧 Em Andamento |
-| **PB-06** | Confiabilidade API | Implementar testes unitários no Backend (`xUnit`/`NUnit`) | Regras de negócio e serviços críticos cobertos e passando no build. | 🔴 Alta | 🚧 Em Andamento |
+| **PB-06** | Confiabilidade API | Implementar testes unitários no Backend (`xUnit`) | Regras de negócio e serviços críticos cobertos e passando no build. | 🔴 Alta | 🚧 Em Andamento |
 | **PB-07** | Persistência Offline | Implementar banco local `SQLite` no app com sistema de migrações | App cria/atualiza tabelas locais e salva dados sem depender de rede. | 🔴 Alta | 📌 A Fazer |
 | **PB-08** | Interface Mobile | Desenvolver telas e fluxos no React Native (Expo) integrados ao SQLite/API | Telas fiéis ao Figma operando com dados locais e sincronizando com API. | 🔴 Alta | 📌 A Fazer |
 | **PB-09** | Confiabilidade Mobile | Implementar testes unitários no Front-end (`Jest`/`RTL`) | Componentes principais e fluxos de estado testados e passando. | 🔴 Alta | 📌 A Fazer |
@@ -91,14 +93,14 @@ Abaixo está o acompanhamento de evolução do produto, organizado por épicos d
 * [Teste de Usabilidade: roteiro e resultados](Docs/Teste_de_Usabilidade/README.md)
 * [Casos de Uso: diagrama e descrição dos atores e casos](Diagramas/Casos_de_Uso/README.md)
 * [Diagrama de Classes e DER (Mermaid)](Diagramas/Classes_e_DER/README.md): [Classes](Diagramas/Classes_e_DER/README.md#1-diagrama-de-classes) · [DER](Diagramas/Classes_e_DER/README.md#2-der--modelo-entidade-relacionamento)
-* [Diagrama de Rede (CPM) e cronograma do MVP](Diagramas/Diagrama_de_Rede/README.md)
 * [Protótipo e Guia de Estilos](Prototipo/README.md)
 * [Backend: como rodar a API e lista de endpoints](Backend/README.md)
 
 ---
 
 #### 🛠️ Stack Tecnológica
-*   **Backend:** C# / .NET (ASP.NET Core), Clean Architecture
+*   **Backend:** C# / .NET 10 (ASP.NET Core), EF Core, Clean Architecture
+*   **Testes da API:** xUnit
 *   **Banco de Dados (Nuvem — somente conta e autenticação):** Supabase (PostgreSQL)
 *   **Banco de Dados (Local — dados dos módulos):** SQLite no dispositivo
 *   **Backup:** Google Drive do usuário (OAuth)

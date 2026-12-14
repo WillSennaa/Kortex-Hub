@@ -2,7 +2,7 @@
 
 Diagrama de casos de uso e descrição de cada ator e caso de uso. Os números entre parênteses remetem aos requisitos (RF/RNF), às regras de negócio (RN) e às decisões de arquitetura (ADR) da [documentação](../../Docs/Regras_de_Negocio_e_ADR/README.md).
 
-**Documentos relacionados:** [Diagrama de Classes e DER](../Classes_e_DER/README.md) · [Diagrama de Rede (CPM)](../Diagrama_de_Rede/README.md)
+**Documento relacionado:** [Diagrama de Classes e DER](../Classes_e_DER/README.md)
 
 ## Sumário
 
@@ -93,7 +93,7 @@ A descrição completa de cada ator e caso de uso (resumo, pré-condição, flux
 
 | Caso de uso | Requisito | Regras |
 | :--- | :--- | :--- |
-| Realizar Cadastro, Editar Dados da Conta, Excluir Conta | RF01 | RN01, RN05, RN34 |
+| Realizar Cadastro, Editar Dados da Conta, Excluir Conta | RF01 | RN01, RN05, RN34, RN35 |
 | Realizar Login, Recuperar Senha, Validar Credenciais | RF02 | RN03, RN04, RN05, RN07 |
 | Visualizar Dashboard, Acompanhar Progresso Diário | RF03, RF04 | RN08, RN09, RN29 |
 | Gerir Finanças | RF05, RF06 | RN10–RN18, RN36–RN38 |
@@ -101,7 +101,7 @@ A descrição completa de cada ator e caso de uso (resumo, pré-condição, flux
 | Compartilhar Rotina | RF13 | RN39 |
 | Gerir Tarefas | RF09, RF10 | RN26–RN29 |
 | Fazer Backup na Conta Google | RF11 | RN31, RN32 |
-| Relatar Problema ou Feedback, Visualizar Avisos | RF12 | RN30 |
+| Relatar Problema ou Feedback, Visualizar Avisos | RF12 | RN30, RN42 |
 | Responder Feedback, Emitir Avisos Globais, Gerenciar ADMs, Verificar Perfil de ADM | RF01, RF12 | RN06, RN41 (Área de Administração no próprio app) |
 | Configurar | RNF05 | RN40 (tema claro/escuro) e preferências do app (`configuracoes`) |
 
@@ -194,23 +194,25 @@ Permite que um visitante crie sua conta no Kortex Hub.
 
 **Ator(es):** Usuário Comum (visitante ainda não cadastrado).
 
-**Pré-condição:** Aparelho conectado à internet; o e-mail informado não pode estar cadastrado.
+**Pré-condição:** Aparelho conectado à internet.
 
 **Fluxo Principal:**
 1. O visitante acessa a tela de cadastro e informa nome, sobrenome, e-mail, senha e confirmação da senha.
-2. O sistema valida os campos obrigatórios e se o e-mail já existe, sem diferenciar maiúsculas (RN01).
-3. O sistema gera o hash da senha e grava o usuário com o perfil COMUM (RN03).
-4. O sistema inclui o caso de uso **Confirmar Código por E-mail** (finalidade CONFIRMAR_EMAIL).
-5. O sistema cria o banco local da conta, com os dados padrão (pasta "Tarefas Pessoais", categorias e exercícios), e exibe a Home.
+2. O sistema valida os campos obrigatórios.
+3. O sistema gera o hash da senha e grava o usuário com o perfil COMUM (RN03). O e-mail não pode repetir, sem diferenciar maiúsculas (RN01).
+4. O sistema responde "Cadastro recebido" e o app faz o login com o e-mail e a senha informados (UC02).
+5. O sistema inclui o caso de uso **Confirmar Código por E-mail** (finalidade CONFIRMAR_EMAIL).
+6. O sistema cria o banco local da conta, com os dados padrão (pasta "Tarefas Pessoais", categorias e exercícios), e exibe a Home.
 
 **Fluxos Alternativos:**
-- A1. E-mail já cadastrado: o sistema informa e não cria a conta.
+- A1. E-mail já cadastrado: o sistema responde do mesmo jeito, para não revelar que o e-mail existe (RN35), não altera a conta antiga e envia um aviso ao dono do e-mail. O login do passo 4 falha com "E-mail ou senha incorretos", e o app sugere recuperar a senha.
 - A2. Senhas diferentes ou campos inválidos: o sistema destaca os campos e não envia o formulário.
 - A3. Sem internet: o sistema avisa que o cadastro exige conexão.
 
 **Regras de negócio:**
 - O cadastro pelo app cria sempre o perfil COMUM.
 - A senha nunca é gravada em texto puro (RN03).
+- O cadastro nunca revela se o e-mail já existe (RN35).
 
 **Pós-condição:** Conta ativa, e-mail confirmado e banco local criado.
 
@@ -521,9 +523,11 @@ Permite enviar bugs, sugestões ou outros comentários e acompanhar as respostas
 
 **Fluxos Alternativos:**
 - A1. Sem internet: o sistema avisa que o envio exige conexão.
+- A2. Mais de 5 feedbacks na última hora: o sistema avisa que o limite foi atingido e não grava (RN42).
 
 **Regras de negócio:**
 - Feedbacks ficam no Supabase e são apagados junto com a conta (RN34).
+- No máximo 5 feedbacks por hora por conta (RN42).
 
 **Pós-condição:** Feedback registrado.
 

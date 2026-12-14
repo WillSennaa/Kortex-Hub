@@ -25,7 +25,10 @@ As Regras de Negócio definem como o sistema deve se comportar e quais restriç�
   * **Por conta:** após 5 senhas erradas seguidas, a conta fica bloqueada para login por 15 minutos (`usuarios.bloqueado_ate`). O contador zera no primeiro login certo.
   * **Códigos por conta:** no máximo 5 códigos por hora para cada finalidade. Somado às 5 tentativas por código, um ataque fica limitado a 25 palpites por hora em 1 milhão de combinações, mesmo usando vários IPs.
   * **Por endereço IP:** no máximo 10 requisições por minuto nos endpoints de login, cadastro, recuperação de senha e envio de códigos (limitador de taxa do ASP.NET Core). Excedido o limite, a API responde `429 Too Many Requests`.
-  * **Mensagens neutras:** login errado responde sempre "E-mail ou senha incorretos", e a recuperação de senha responde sempre "Se o e-mail estiver cadastrado, enviaremos um código", para não revelar quais e-mails existem. A conta bloqueada recebe a mesma mensagem do login errado, e um e-mail inexistente leva o mesmo tempo de resposta de uma senha errada.* **RN34 — Exclusão de Conta:** O usuário pode excluir a própria conta dentro do app (Configurações → Conta) ou por um link web, sem precisar reinstalar o app. A exclusão exige um código enviado ao e-mail (finalidade `EXCLUIR_CONTA`, mesmas regras da RN05) e é definitiva:
+  * **Mensagens neutras:** login errado responde sempre "E-mail ou senha incorretos", e a recuperação de senha responde sempre "Se o e-mail estiver cadastrado, enviaremos um código", para não revelar quais e-mails existem. A conta bloqueada recebe a mesma mensagem do login errado, e um e-mail inexistente leva o mesmo tempo de resposta de uma senha errada.
+  * **Cadastro neutro:** o cadastro responde sempre "Cadastro recebido. Entre com seu e-mail e senha para continuar.", exista ou não o e-mail, e leva o mesmo tempo nos dois casos. Se o e-mail já existia, a conta antiga não muda e o dono do e-mail recebe um aviso de que tentaram criar uma conta com ele. Em seguida, o app faz o login; se a conta já existia com outra senha, o login falha com a mensagem neutra de sempre.
+* **RN42 — Limite de Feedbacks:** Cada conta envia no máximo 5 feedbacks por hora, para ninguém lotar a caixa dos ADMs. Excedido o limite, a API responde `429 Too Many Requests` com "Você enviou muitos feedbacks. Tente novamente mais tarde."
+* **RN34 — Exclusão de Conta:** O usuário pode excluir a própria conta dentro do app (Configurações → Conta) ou por um link web, sem precisar reinstalar o app. A exclusão exige um código enviado ao e-mail (finalidade `EXCLUIR_CONTA`, mesmas regras da RN05) e é definitiva:
   * **Nuvem:** o registro em `usuarios` é apagado fisicamente e o `ON DELETE CASCADE` remove refresh tokens, códigos, chave de backup e feedbacks. Avisos emitidos por um ADM excluído permanecem, sem autor.
   * **Aparelho:** o app apaga o arquivo `kortex_<usuario_id>.db` (ADR-13) e limpa o SecureStore.
   * **Google Drive:** se houver conta Google conectada, o app apaga o arquivo de backup. Mesmo que ele fique no Drive, não pode mais ser decifrado, porque a chave foi apagada junto com a conta (ADR-11).
@@ -295,14 +298,14 @@ A senha do `kortex_api` e a connection string ficam apenas em variáveis de ambi
 
 **Contexto:** O RNF03 deixava em aberto "MVC ou Clean Architecture". A API cuida de regras sensíveis (senha, tokens, códigos, chave de backup) e deve servir de portfólio em C#. O app tem quatro módulos e deve receber módulos novos no futuro.
 
-**Decisão — API (C# / ASP.NET Core):** Clean Architecture com Programação Orientada a Objetos, em quatro projetos. As dependências apontam sempre para dentro, em direção ao domínio:
+**Decisão — API (C# / ASP.NET Core):** Clean Architecture com Programação Orientada a Objetos, em quatro projetos (mais o projeto de testes `KortexHub.Tests`). As dependências apontam sempre para dentro, em direção ao domínio:
 
 | Camada | Conteúdo | Depende de |
 | :--- | :--- | :--- |
-| `Kortex.Domain` | Entidades com comportamento (ex.: `Usuario.RegistrarFalhaLogin()`, `RefreshToken.Rotacionar()`), objetos de valor (`Email`), enumerações e regras de negócio | Nada |
-| `Kortex.Application` | Casos de uso, uma classe por ação (ex.: `RealizarLogin`, `ExcluirConta`), DTOs e interfaces de saída (`IUsuarioRepositorio`, `IEnviadorEmail`, `IGeradorToken`, `IHashSenha`) | Domain |
-| `Kortex.Infrastructure` | Implementações das interfaces: EF Core + Npgsql (schema `kortex`), hash de senha PBKDF2, emissão de JWT, custódia da chave de backup, serviço de e-mail | Application, Domain |
-| `Kortex.Api` | Controllers finos, autenticação, autorização por papel, limitador de taxa (RN35), injeção de dependência | Application, Infrastructure |
+| `KortexHub.Domain` | Entidades com comportamento (ex.: `Usuario.RegistrarFalhaLogin()`, `Usuario.PromoverAAdmin()`), enumerações, exceções do sistema e interfaces dos repositórios (`IUsuarioRepository`, `IRefreshTokenRepository` etc.) | Nada |
+| `KortexHub.Application` | Casos de uso, uma classe por ação (ex.: `LoginUseCase`, `ExcluirContaUseCase`), DTOs com validação, interfaces de serviços (`IEmailSender`, `IJwtTokenService`, `IPasswordHasher`, `IUnitOfWork`) e o registro dos próprios casos de uso na injeção de dependência (`AddApplication`) | Domain |
+| `KortexHub.Infrastructure` | Implementações das interfaces: EF Core + Npgsql (schema `kortex`), transações (`UnitOfWork`), hash de senha PBKDF2, emissão de JWT, custódia da chave de backup e serviço de e-mail, registradas pelo `AddInfrastructure` | Application, Domain |
+| `KortexHub` (Api) | Controllers finos, autenticação, autorização por papel, limitador de taxa (RN35) e tratamento global de erros; na inicialização, chama `AddApplication` e `AddInfrastructure` | Application, Infrastructure |
 
 Dentro de cada camada, o código é separado por contexto: **Contas** (cadastro, login, tokens, códigos, exclusão), **Feedback**, **Avisos** e **Backup** (chave).
 

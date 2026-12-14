@@ -4,7 +4,7 @@ Diagramas em [Mermaid](https://mermaid.js.org/), renderizados pelo próprio GitH
 
 **Sumário:** [Classes](#1-diagrama-de-classes) · [DER](#2-der--modelo-entidade-relacionamento)
 
-**Documentos relacionados:** [Casos de Uso](../Casos_de_Uso/README.md) · [Diagrama de Rede (CPM)](../Diagrama_de_Rede/README.md)
+**Documento relacionado:** [Casos de Uso](../Casos_de_Uso/README.md)
 
 ---
 

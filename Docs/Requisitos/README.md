@@ -1,6 +1,6 @@
 # 🎯 Requisitos Detalhados — Kortex Hub
 
-Detalhamento dos requisitos resumidos no [README principal](../../README.md). As regras de negócio (RN) e as decisões de arquitetura (ADR) citadas estão em [Regras de Negócio e ADRs](../Regras_de_Negocio_e_ADR/README.md).
+Descrição completa dos requisitos listados no [README principal](../../README.md). As regras de negócio (RN) e as decisões de arquitetura (ADR) citadas estão em [Regras de Negócio e ADRs](../Regras_de_Negocio_e_ADR/README.md).
 
 ---
 
@@ -17,7 +17,7 @@ Detalhamento dos requisitos resumidos no [README principal](../../README.md). As
 * **RF09 - Gerir Tarefas (To-Do):** O usuário cria tarefas com título, descrição, prazo e prioridade Baixa, Média ou Alta (RN28), organizadas em pastas como "Faculdade" ou "Trabalho". A pasta padrão "Tarefas Pessoais" não pode ser excluída (RN27).
 * **RF10 - Concluir Atividades:** O usuário marca tarefas como concluídas, pode desmarcá-las (RN26) e arquivá-las. O cabeçalho do módulo mostra o progresso do dia, como "3 de 5 concluídas — 60%" (RN29).
 * **RF11 - Backup na Conta Google:** Em Configurações → Backup, o usuário conecta voluntariamente uma conta Google (RN31). O app gera um arquivo cifrado com os dados de todos os módulos (RN32) e o envia para o Google Drive do usuário. O mesmo arquivo pode ser restaurado em outro aparelho após o login na mesma conta Kortex. A conta Google pode ser desconectada a qualquer momento.
-* **RF12 - Comunicar com a Plataforma:** O usuário pode enviar feedbacks (bug, sugestão ou outro) e visualizar avisos globais. Os ADMs usam o mesmo app: no menu lateral, a seção "Administração" (visível só para ADMs) permite responder feedbacks, emitir avisos com data de expiração e gerenciar ADMs (RN41).
+* **RF12 - Comunicar com a Plataforma:** O usuário pode enviar feedbacks (bug, sugestão ou outro), até 5 por hora (RN42), e visualizar avisos globais. Os ADMs usam o mesmo app: no menu lateral, a seção "Administração" (visível só para ADMs) permite responder feedbacks, emitir avisos com data de expiração e gerenciar ADMs (RN41).
 * **RF13 - Compartilhar Rotina:** Na tela da rotina, o usuário compartilha a ficha de treino pelo menu de compartilhamento do Android (WhatsApp, Instagram etc.), como texto formatado ou como imagem. O conteúdo traz o nome da rotina, os exercícios com séries, repetições, carga-alvo e descanso, e um link para baixar o Kortex Hub na Play Store. Não envolve servidor nem dados pessoais (RN39).
 
 ---
