@@ -24,6 +24,31 @@ public class UsuarioTests
     }
 
     [Fact]
+    public void AlterarNome_TiraEspacosEAtualizaAData()
+    {
+        var usuario = NovoUsuario();
+        var depois = Agora.AddDays(1);
+
+        usuario.AlterarNome("  Cauã ", " Brandão  ", depois);
+
+        Assert.Equal("Cauã", usuario.Nome);
+        Assert.Equal("Brandão", usuario.Sobrenome);
+        Assert.Equal(depois, usuario.AtualizadoEm);
+    }
+
+    [Theory]
+    [InlineData("", "Brandão")]
+    [InlineData("Cauã", "   ")]
+    public void AlterarNome_Vazio_LancaValidacaoENaoMuda(string nome, string sobrenome)
+    {
+        var usuario = NovoUsuario();
+
+        Assert.Throws<ValidacaoException>(() => usuario.AlterarNome(nome, sobrenome, Agora));
+        Assert.Equal("Cauã", usuario.Nome);
+        Assert.Equal("Teste", usuario.Sobrenome);
+    }
+
+    [Fact]
     public void RegistrarFalhaLogin_BloqueiaNaQuintaFalhaPor15Minutos()
     {
         var usuario = NovoUsuario();

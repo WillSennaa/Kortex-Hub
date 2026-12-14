@@ -34,10 +34,7 @@ public class Usuario
     /// <summary>Cadastro pelo app: sempre perfil COMUM (RN41).</summary>
     public static Usuario Criar(string nome, string sobrenome, string email, string senhaHash, DateTime agoraUtc)
     {
-        if (string.IsNullOrWhiteSpace(nome) || string.IsNullOrWhiteSpace(sobrenome))
-        {
-            throw new ValidacaoException("Nome e sobrenome são obrigatórios.");
-        }
+        ValidarNome(nome, sobrenome);
 
         if (string.IsNullOrWhiteSpace(senhaHash))
         {
@@ -56,6 +53,24 @@ public class Usuario
             CriadoEm = agoraUtc,
             AtualizadoEm = agoraUtc
         };
+    }
+
+    /// <summary>RF01: atualiza nome e sobrenome (UC04).</summary>
+    public void AlterarNome(string nome, string sobrenome, DateTime agoraUtc)
+    {
+        ValidarNome(nome, sobrenome);
+
+        Nome = nome.Trim();
+        Sobrenome = sobrenome.Trim();
+        AtualizadoEm = agoraUtc;
+    }
+
+    private static void ValidarNome(string nome, string sobrenome)
+    {
+        if (string.IsNullOrWhiteSpace(nome) || string.IsNullOrWhiteSpace(sobrenome))
+        {
+            throw new ValidacaoException("Nome e sobrenome são obrigatórios.");
+        }
     }
 
     /// <summary>E-mail sem espaços e em minúsculas (RN01).</summary>

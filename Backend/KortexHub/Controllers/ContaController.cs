@@ -8,11 +8,16 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace KortexHub.Api.Controllers;
 
-/// <summary>Todas as rotas enviam ou conferem códigos, por isso todas têm limite por IP (RN35).</summary>
+/// <summary>
+/// As rotas que enviam ou conferem códigos têm limite por IP (RN35). Consultar a conta e
+/// alterar o nome não mexem em credenciais e ficam fora desse limite.
+/// </summary>
 [Route("api/[controller]")]
 [EnableRateLimiting(LimitesRequisicao.Autenticacao)]
 public class ContaController : ApiControllerBase
 {
+    private readonly ObterContaUseCase _obterContaUseCase;
+    private readonly AlterarNomeUseCase _alterarNomeUseCase;
     private readonly SolicitarCodigoVerificacaoUseCase _solicitarCodigoUseCase;
     private readonly ConfirmarEmailUseCase _confirmarEmailUseCase;
     private readonly AlterarSenhaUseCase _alterarSenhaUseCase;
@@ -22,6 +27,8 @@ public class ContaController : ApiControllerBase
     private readonly ExcluirContaUseCase _excluirContaUseCase;
 
     public ContaController(
+        ObterContaUseCase obterContaUseCase,
+        AlterarNomeUseCase alterarNomeUseCase,
         SolicitarCodigoVerificacaoUseCase solicitarCodigoUseCase,
         ConfirmarEmailUseCase confirmarEmailUseCase,
         AlterarSenhaUseCase alterarSenhaUseCase,
@@ -30,6 +37,8 @@ public class ContaController : ApiControllerBase
         DesativarContaUseCase desativarContaUseCase,
         ExcluirContaUseCase excluirContaUseCase)
     {
+        _obterContaUseCase = obterContaUseCase;
+        _alterarNomeUseCase = alterarNomeUseCase;
         _solicitarCodigoUseCase = solicitarCodigoUseCase;
         _confirmarEmailUseCase = confirmarEmailUseCase;
         _alterarSenhaUseCase = alterarSenhaUseCase;
@@ -37,6 +46,28 @@ public class ContaController : ApiControllerBase
         _recuperarSenhaUseCase = recuperarSenhaUseCase;
         _desativarContaUseCase = desativarContaUseCase;
         _excluirContaUseCase = excluirContaUseCase;
+    }
+
+    /// <summary>Dados da conta logada (RF01, UC04).</summary>
+    [Authorize]
+    [DisableRateLimiting]
+    [HttpGet]
+    [ProducesResponseType<UsuarioDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Obter(CancellationToken cancellationToken)
+    {
+        return Ok(await _obterContaUseCase.ExecutarAsync(UsuarioId, cancellationToken));
+    }
+
+    /// <summary>Altera nome e sobrenome (RF01, UC04).</summary>
+    [Authorize]
+    [DisableRateLimiting]
+    [HttpPut("nome")]
+    [ProducesResponseType<UsuarioDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> AlterarNome(
+        [FromBody] AlterarNomeRequest request,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _alterarNomeUseCase.ExecutarAsync(UsuarioId, request, cancellationToken));
     }
 
     /// <summary>Código para CONFIRMAR_EMAIL, TROCAR_EMAIL (vai para o e-mail novo), TROCAR_SENHA ou EXCLUIR_CONTA.</summary>

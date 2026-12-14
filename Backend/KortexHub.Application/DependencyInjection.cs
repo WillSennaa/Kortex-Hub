@@ -29,6 +29,8 @@ public static class DependencyInjection
         services.AddScoped<LogoutUseCase>();
 
         // UseCases - Conta
+        services.AddScoped<ObterContaUseCase>();
+        services.AddScoped<AlterarNomeUseCase>();
         services.AddScoped<SolicitarCodigoVerificacaoUseCase>();
         services.AddScoped<ConfirmarEmailUseCase>();
         services.AddScoped<AlterarSenhaUseCase>();

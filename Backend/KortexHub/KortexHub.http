@@ -46,6 +46,20 @@ Content-Type: application/json
   "refreshToken": "{{refresh}}"
 }
 
+### Meus dados (conta logada)
+GET {{host}}/api/conta
+Authorization: Bearer {{token}}
+
+### Alterar nome e sobrenome
+PUT {{host}}/api/conta/nome
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Cauã",
+  "sobrenome": "Brandão"
+}
+
 ### Pedir código (CONFIRMAR_EMAIL, TROCAR_EMAIL, TROCAR_SENHA ou EXCLUIR_CONTA)
 POST {{host}}/api/conta/codigo
 Authorization: Bearer {{token}}

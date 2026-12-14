@@ -14,6 +14,38 @@ public class ContaUseCasesTests
         new(_cenario.Usuarios, _cenario.Codigos, _cenario.TokenHasher, _cenario.Email, _cenario.Relogio);
 
     [Fact]
+    public async Task ObterConta_DevolveOsDadosDaContaLogada()
+    {
+        var usuario = _cenario.CriarUsuario("caua@example.com");
+
+        var dados = await new ObterContaUseCase(_cenario.Usuarios).ExecutarAsync(usuario.Id);
+
+        Assert.Equal(usuario.Id, dados.Id);
+        Assert.Equal("caua@example.com", dados.Email);
+        Assert.Equal("COMUM", dados.TipoUsuario);
+    }
+
+    [Fact]
+    public async Task ObterConta_ContaQueNaoExisteMais_LancaNaoAutorizado()
+    {
+        await Assert.ThrowsAsync<NaoAutorizadoException>(() =>
+            new ObterContaUseCase(_cenario.Usuarios).ExecutarAsync(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task AlterarNome_GravaEDevolveOsDadosAtualizados()
+    {
+        var usuario = _cenario.CriarUsuario();
+        var alterar = new AlterarNomeUseCase(_cenario.Usuarios, _cenario.Relogio);
+
+        var dados = await alterar.ExecutarAsync(usuario.Id, new AlterarNomeRequest(" Cauã ", " Brandão "));
+
+        Assert.Equal("Cauã", dados.Nome);
+        Assert.Equal("Brandão", dados.Sobrenome);
+        Assert.Equal(1, _cenario.Usuarios.Atualizacoes);
+    }
+
+    [Fact]
     public async Task SolicitarCodigo_TrocarEmail_EnviaParaOEmailNovo()
     {
         var usuario = _cenario.CriarUsuario("antigo@example.com");

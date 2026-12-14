@@ -49,6 +49,8 @@ Exemplos prontos em [`KortexHub/KortexHub.http`](KortexHub/KortexHub.http). Erro
 | `POST /api/auth/login` | público ⏱ | Login; devolve access token (15 min) e refresh token (30 dias) |
 | `POST /api/auth/refresh` | público | Rotaciona o refresh token; reuso derruba todas as sessões |
 | `POST /api/auth/logout` | público | Revoga o refresh token |
+| `GET /api/conta` | logado | Dados da conta logada (RF01) |
+| `PUT /api/conta/nome` | logado | Altera nome e sobrenome (RF01) |
 | `POST /api/conta/codigo` | logado ⏱ | Código para `CONFIRMAR_EMAIL`, `TROCAR_EMAIL` (vai ao e-mail novo), `TROCAR_SENHA` ou `EXCLUIR_CONTA` |
 | `POST /api/conta/confirmar-email` | logado ⏱ | Confirma o e-mail do cadastro |
 | `POST /api/conta/alterar-email` | logado ⏱ | Troca o e-mail com o código |
@@ -72,3 +74,10 @@ Exemplos prontos em [`KortexHub/KortexHub.http`](KortexHub/KortexHub.http). Erro
 | `GET /api/health` | público | Saúde da API e do banco |
 
 ⏱ = limite de 10 requisições por minuto por IP (RN35).
+
+---
+
+## 📱 Regras para o app
+
+* **Um refresh de cada vez:** cada refresh token só pode ser usado uma vez. Se o app mandar dois `POST /api/auth/refresh` com o mesmo token ao mesmo tempo, a API trata o segundo como roubo de token e encerra todas as sessões (ADR-10). Por isso, quando o access token vencer, o app faz um único refresh e as outras requisições esperam o resultado dele antes de tentar de novo.
+* **Depois do cadastro, login:** `POST /api/auth/registrar` responde sempre `202`, sem tokens (RN35). Em seguida o app chama `POST /api/auth/login` com o mesmo e-mail e senha.
